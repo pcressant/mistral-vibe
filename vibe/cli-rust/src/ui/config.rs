@@ -33,6 +33,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
         return;
     }
     register_region(app, area, MouseTarget::Blocked);
+    app.view.a11y_regions.popup = Some(area);
     f.render_widget(Clear, area);
     let bg = theme::background();
     f.buffer_mut().set_style(area, Style::default().bg(bg));

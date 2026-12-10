@@ -399,6 +399,8 @@ pub struct View {
     pub bottom_app_selection_halves: Option<(Rect, Rect)>,
     /// Bottom-app box rows that continue a wrapped line, so a copy rejoins them.
     pub bottom_app_selection_folds: crate::selection::Folds,
+    /// Where this frame drew the transcript, loading row, footer and popup: accessible mode reads around them.
+    pub a11y_regions: crate::a11y::Regions,
     /// The bottom app drawn last frame and its box rect, which own the box selection.
     pub bottom_app: Option<(crate::ui::bottom_app::Kind, Rect)>,
     /// The links painted in the bottom bar last frame (the sessions button, the cwd), for click routing.
@@ -508,6 +510,7 @@ impl Default for View {
             bottom_app_selection_chrome: Vec::new(),
             bottom_app_selection_halves: None,
             bottom_app_selection_folds: crate::selection::Folds::default(),
+            a11y_regions: Default::default(),
             bottom_app: None,
             bottom_bar_links: Vec::new(),
             selection_chrome: Vec::new(),
@@ -1020,6 +1023,8 @@ pub struct ConnectorAuthApp {
 
 #[derive(Default)]
 pub struct App {
+    /// Accessible mode's presenter: plain text in the normal terminal buffer.
+    pub a11y: crate::a11y::A11y,
     pub credential_client: Option<Arc<crate::server::Client>>,
     pub terminal_notifier: crate::terminal_notifier::TerminalNotifier,
     pub program_resume: crate::program_resume::ProgramResume,
@@ -1314,6 +1319,7 @@ impl App {
         self.chat_input.normalize_positions();
         self.view.mouse_regions.clear();
         self.view.selection_spans.clear();
+        self.view.a11y_regions = Default::default();
         crate::mouse::register_region(self, f.area(), crate::mouse::MouseTarget::Blocked);
         ui::draw(self, f);
         crate::terminal_hyperlinks::mark(

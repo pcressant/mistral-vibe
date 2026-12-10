@@ -9,6 +9,7 @@ use crate::app::App;
 /// The loading-area row, mounted on every screen that keeps it: narrator,
 /// spinner, rail, inline notice and feedback bar.
 pub(crate) fn draw_loading_area(app: &mut App, f: &mut Frame, area: Rect) {
+    app.view.a11y_regions.loading = area;
     // The top row stays blank to set the status off the transcript; a squeezed area drops it first.
     let pad = u16::from(area.height >= loading_height(app, area.width));
     let [pad_area, area] =
