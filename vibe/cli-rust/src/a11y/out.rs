@@ -12,8 +12,8 @@ pub struct Out {
 }
 
 impl Out {
-    /// Append `lines`, ring the bell if asked, then show `edit` with the cursor on its column.
-    pub fn write(&mut self, lines: &[String], edit: Option<EditLine>, bell: bool) {
+    /// Append `lines` wrapped at `width` so the terminal never cuts a word, ring the bell if asked, then show `edit`.
+    pub fn write(&mut self, lines: &[String], edit: Option<EditLine>, bell: bool, width: usize) {
         if lines.is_empty() && !bell && edit == self.shown && self.started {
             return;
         }
@@ -28,9 +28,11 @@ impl Out {
                 text.push_str("\r\x1b[2K");
             }
             for line in lines {
-                // Raw mode: every line ends with a carriage return too.
-                text.push_str(&line.replace('\n', "\r\n"));
-                text.push_str("\r\n");
+                for wrapped in wrap(line, width) {
+                    // Raw mode: every line ends with a carriage return too.
+                    text.push_str(&wrapped);
+                    text.push_str("\r\n");
+                }
             }
         }
         if bell {
@@ -51,4 +53,50 @@ impl Out {
         let _ = out.write_all(text.as_bytes());
         let _ = out.flush();
     }
+}
+
+/// Split `line` at `width` columns on word boundaries; a word longer than `width` is cut at `width`.
+pub fn wrap(line: &str, width: usize) -> Vec<String> {
+    let width = width.max(1);
+    let mut out = Vec::new();
+    for segment in line.split('\n') {
+        let mut current = String::new();
+        for word in segment.split(' ') {
+            let needed = if current.is_empty() {
+                word.chars().count()
+            } else {
+                current.chars().count() + 1 + word.chars().count()
+            };
+            if needed <= width || current.is_empty() {
+                if !current.is_empty() {
+                    current.push(' ');
+                }
+                current.push_str(word);
+            } else {
+                out.push(std::mem::take(&mut current));
+                current.push_str(word);
+            }
+        }
+        if !current.is_empty() {
+            out.push(current);
+        }
+    }
+    // A word wider than the terminal is cut at the width, unavoidable.
+    out.into_iter()
+        .flat_map(|line| {
+            let mut parts = Vec::new();
+            let mut rest = line.as_str();
+            while rest.chars().count() > width {
+                let end = rest
+                    .char_indices()
+                    .nth(width)
+                    .map_or(rest.len(), |(i, _)| i);
+                parts.push(rest[..end].to_owned());
+                rest = &rest[end..];
+            }
+            parts.push(rest.to_owned());
+            parts
+        })
+        .filter(|line| !line.is_empty())
+        .collect()
 }
