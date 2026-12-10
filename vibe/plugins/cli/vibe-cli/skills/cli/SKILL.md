@@ -338,6 +338,11 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   at most every 10 seconds, and repeated every 30 seconds.
 - The agent and approval policy are printed as `Mode: ...` at startup and on
   each change, such as `Shift+Tab`.
+- The context gauge the footer shows is printed as `Tokens: 12.3k/200k (6%)`
+  (or `Tokens: –/200k` right after a compaction) at startup and whenever its
+  reading changes.
+- Appended lines are wrapped at the terminal width on word boundaries, so a
+  screen reader or braille display never meets a word cut in half.
 - The startup update prompt is skipped.
 
 ## Built-in Slash Commands
