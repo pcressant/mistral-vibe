@@ -150,7 +150,7 @@ pub(super) fn usage(app: &mut App, client: &Arc<Client>) {
     };
     if cached.is_none() {
         app.begin_command_loading(crate::ui::loading::COMMAND_LOADING_STATUS);
-        app.whoami.ask(model);
+        app.whoami.ask(model.clone());
     }
     let client = client.clone();
     crate::work::spawn(async move {
@@ -158,12 +158,8 @@ pub(super) fn usage(app: &mut App, client: &Arc<Client>) {
             Some(reads) => Some(reads),
             None => post_ready::read_identity_account(&client, &session_id).await,
         };
-        let _ = tx.try_send(CommandEvent::Result(usage_text(
-            &stats,
-            tokens,
-            unmeasured,
-            monthly(reads.as_ref()),
-        )));
+        let text = usage_text(&stats, tokens, unmeasured, monthly(reads.as_ref()));
+        let _ = tx.try_send(CommandEvent::Usage { model, reads, text });
     });
 }
 

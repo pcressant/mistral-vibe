@@ -26,11 +26,26 @@ fn wrap_cuts_a_word_longer_than_the_width() {
 }
 
 #[test]
-fn wrap_splits_embedded_newlines_and_skips_blank_ones() {
+fn wrap_splits_embedded_newlines_and_keeps_blank_ones() {
     assert_eq!(
         wrap("aaa bbb\n\nccc ddd", 4),
-        vec!["aaa", "bbb", "ccc", "ddd"]
+        vec!["aaa", "bbb", "", "ccc", "ddd"]
     );
+}
+
+#[test]
+fn wrap_keeps_indentation() {
+    assert_eq!(
+        wrap("def f():\n    return 1", 80),
+        vec!["def f():", "    return 1"]
+    );
+    assert_eq!(wrap("    a b c", 6), vec!["    a", "b c"]);
+}
+
+#[test]
+fn wrap_measures_wide_characters_by_display_width() {
+    assert_eq!(wrap("日本語 日本", 7), vec!["日本語", "日本"]);
+    assert_eq!(wrap("日本語", 4), vec!["日本", "語"]);
 }
 
 #[test]

@@ -163,6 +163,10 @@ pub(super) fn apply_command(app: &mut App, client: &Arc<Client>, command: Comman
             cache_reads(app, model, reads);
             local::add_command_result(&mut app.view.transcript, &id, &text);
         }
+        CommandEvent::Usage { model, reads, text } => {
+            cache_reads(app, model, reads);
+            local::add_command_result(&mut app.view.transcript, &id, &text);
+        }
         CommandEvent::ShellCompleted {
             operation_id,
             error,

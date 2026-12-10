@@ -64,6 +64,13 @@ pub enum CommandEvent {
         reads: Option<AccountReads>,
         auth: Option<Value>,
     },
+    /// The `/usage` body, with the account read (cached or fetched) under the
+    /// model it was asked for, so the footer gauge and `/whoami` reuse it.
+    Usage {
+        model: String,
+        reads: Option<AccountReads>,
+        text: String,
+    },
     /// A manual shell request settled; notifications already carried its output.
     ShellCompleted {
         operation_id: String,
