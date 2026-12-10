@@ -187,7 +187,10 @@ async fn run(
     // A given prompt skips the read: a caller may hold stdin open without EOF (Modal's exec does).
     // Read before the piped prompt: once drained, stdin points back at the terminal.
     let stdin_was_terminal = std::io::IsTerminal::is_terminal(&std::io::stdin());
-    let stdin_prompt = if cli.prompt_given() {
+    // Accessible mode reads piped stdin line by line, as typed input.
+    let accessible =
+        vibe_rs::accessible::source(cli.accessible).filter(|_| !cli.setup && !cli.is_headless());
+    let stdin_prompt = if cli.prompt_given() || accessible.is_some() {
         None
     } else {
         headless_prompt::read_stdin_prompt().await
@@ -216,6 +219,35 @@ async fn run(
         let exit_code = headless::run(options, Some(cwd_text), launch, headless).await;
         observability::sentry::flush();
         return Ok(exit_code);
+    }
+
+    // Accessible mode never takes the terminal over: no raw mode, no alternate screen.
+    if let Some(source) = accessible {
+        if cli.worktree.is_some() {
+            eprintln!("Error: --worktree is not supported in accessible mode yet");
+            std::process::exit(1);
+        }
+        let start_model = cli.start_model().unwrap_or_else(|message| {
+            eprintln!("Error: {message}");
+            std::process::exit(1);
+        });
+        let terminal_key = vibe_rs::terminal_key::current();
+        let options = vibe_rs::accessible::Options {
+            source,
+            agent_config: cli.interactive_agent_config(
+                Some(cwd_text.clone()),
+                None,
+                terminal_key,
+            )?,
+            cwd: cwd_text,
+            launch,
+            start_model,
+            resume: startup_resume,
+            initial_prompt: cli.interactive_initial_prompt(stdin_prompt),
+        };
+        let code = vibe_rs::accessible::run(options).await;
+        observability::sentry::flush();
+        return Ok(code);
     }
 
     // No local config read exists here, so the `crashReportsEnabled` gate is
