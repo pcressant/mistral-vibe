@@ -98,6 +98,8 @@ pub struct ResyncBackend<W: Write> {
     /// Whether the terminal cursor is known shown, so a frame that changes nothing writes nothing.
     cursor_shown: Option<bool>,
     cursor_at: Option<Position>,
+    /// Accessible mode: frames are computed but never written; its presenter writes text.
+    muted: bool,
 }
 
 impl<W: Write> ResyncBackend<W> {
@@ -122,11 +124,24 @@ impl<W: Write> ResyncBackend<W> {
             truecolor,
             cursor_shown: None,
             cursor_at: None,
+            muted: false,
         }
+    }
+
+    /// Compute frames without writing them to the terminal.
+    pub fn set_muted(&mut self, muted: bool) {
+        self.muted = muted;
+    }
+
+    pub fn is_muted(&self) -> bool {
+        self.muted
     }
 
     /// Change the cursor shape with the next frame.
     pub fn queue_cursor_style(&mut self, style: SetCursorStyle) -> io::Result<()> {
+        if self.muted {
+            return Ok(());
+        }
         queue!(self.inner, style)
     }
 
@@ -216,6 +231,9 @@ impl<W: Write> Backend for ResyncBackend<W> {
     where
         I: Iterator<Item = (u16, u16, &'a Cell)>,
     {
+        if self.muted {
+            return Ok(());
+        }
         let truecolor = self.truecolor;
         // Terminals without truecolor read `38;2;r;g;b` components as attributes (5 blinks).
         let mut cells: Vec<(u16, u16, Cow<Cell>)> = content
@@ -233,10 +251,16 @@ impl<W: Write> Backend for ResyncBackend<W> {
     }
 
     fn append_lines(&mut self, n: u16) -> io::Result<()> {
+        if self.muted {
+            return Ok(());
+        }
         self.inner.append_lines(n)
     }
 
     fn hide_cursor(&mut self) -> io::Result<()> {
+        if self.muted {
+            return Ok(());
+        }
         if self.cursor_shown == Some(false) {
             return Ok(());
         }
@@ -246,6 +270,9 @@ impl<W: Write> Backend for ResyncBackend<W> {
     }
 
     fn show_cursor(&mut self) -> io::Result<()> {
+        if self.muted {
+            return Ok(());
+        }
         if self.cursor_shown == Some(true) {
             return Ok(());
         }
@@ -265,6 +292,9 @@ impl<W: Write> Backend for ResyncBackend<W> {
 
     fn set_cursor_position<P: Into<Position>>(&mut self, position: P) -> io::Result<()> {
         let position = position.into();
+        if self.muted {
+            return Ok(());
+        }
         if self.cursor_at == Some(position) {
             return Ok(());
         }
@@ -274,11 +304,17 @@ impl<W: Write> Backend for ResyncBackend<W> {
     }
 
     fn clear(&mut self) -> io::Result<()> {
+        if self.muted {
+            return Ok(());
+        }
         self.forget_cursor();
         self.inner.clear()
     }
 
     fn clear_region(&mut self, clear_type: ClearType) -> io::Result<()> {
+        if self.muted {
+            return Ok(());
+        }
         self.forget_cursor();
         self.inner.clear_region(clear_type)
     }

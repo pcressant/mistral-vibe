@@ -27,6 +27,8 @@ pub struct TerminalGuard {
     configured: bool,
     /// Whether `ENABLE_WINDOW_INPUT` was added to the Windows console, to clear on suspend.
     window_input: bool,
+    /// Accessible mode: the normal screen, never the alternate one.
+    accessible: bool,
     /// Whether VT input was turned off on the Windows console, to turn back on at suspend.
     vt_input: bool,
 }
@@ -44,20 +46,33 @@ enum Restore {
 /// Set once the panic hook calls `ratatui::restore()`, avoiding a second `?1049l` on unwind.
 static PANIC_RESTORED: AtomicBool = AtomicBool::new(false);
 
-/// Ratatui's `try_init`, with the resyncing backend.
-pub fn try_init() -> std::io::Result<Tui> {
+/// Ratatui's `try_init`, with the resyncing backend. Accessible mode stays on the
+/// normal screen and mutes the backend: its presenter writes plain text instead.
+pub fn try_init_mode(accessible: bool) -> std::io::Result<Tui> {
     PANIC_RESTORED.store(false, Ordering::Release);
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         set_bar_cursor(false);
         if !PANIC_RESTORED.swap(true, Ordering::AcqRel) {
-            ratatui::restore();
+            match accessible {
+                true => drop(crossterm::terminal::disable_raw_mode()),
+                false => ratatui::restore(),
+            }
         }
         hook(info);
     }));
     enable_raw_mode()?;
-    execute!(std::io::stdout(), EnterAlternateScreen)?;
-    Tui::new(ResyncBackend::new(std::io::stdout()))
+    if !accessible {
+        execute!(std::io::stdout(), EnterAlternateScreen)?;
+    }
+    let mut backend = ResyncBackend::new(std::io::stdout());
+    backend.set_muted(accessible);
+    Tui::new(backend)
+}
+
+/// The full-screen terminal.
+pub fn try_init() -> std::io::Result<Tui> {
+    try_init_mode(false)
 }
 
 /// Exit unless stdout, where the TUI draws, is a terminal (e.g. not `nohup vibe > /dev/null`).
@@ -77,11 +92,13 @@ pub fn captures_mouse(configured: bool) -> bool {
 }
 
 /// Own the terminal, capturing the mouse only when `captures_mouse(configured)`.
-pub fn init(configured: bool) -> std::io::Result<(Tui, TerminalGuard)> {
+pub fn init(configured: bool, accessible: bool) -> std::io::Result<(Tui, TerminalGuard)> {
     // Own the terminal before arming the guard: a failed `try_init` must not
     // write teardown sequences to a terminal we never took over.
-    let terminal = try_init()?;
+    let terminal = try_init_mode(accessible)?;
     crate::tmux::refresh();
+    // Accessible mode leaves the mouse to the terminal and its screen reader.
+    let configured = configured && !accessible;
     let mouse = captures_mouse(configured);
     crate::mouse::pixels::set_capture(mouse);
     let mut guard = TerminalGuard {
@@ -92,6 +109,7 @@ pub fn init(configured: bool) -> std::io::Result<(Tui, TerminalGuard)> {
         configured,
         window_input: false,
         vt_input: false,
+        accessible,
     };
     if let Err(error) = guard.enter() {
         drop(guard);
@@ -162,6 +180,19 @@ pub fn draw(terminal: &mut Tui, app: &mut crate::app::App) -> std::io::Result<()
     if let Some(style) = bar_cursor_change(crate::vim::inserting(app)) {
         terminal.backend_mut().queue_cursor_style(style)?;
     }
+    if terminal.backend().is_muted() {
+        let mut frame_copy = None;
+        crate::resync_backend::draw_frame(terminal, |frame| {
+            app.draw(frame);
+            let caret = app.view.cursor_position.take();
+            frame_copy = Some((frame.buffer_mut().clone(), caret));
+            caret
+        })?;
+        if let Some((buffer, caret)) = frame_copy {
+            crate::a11y::present(app, &buffer, caret);
+        }
+        return Ok(());
+    }
     crate::resync_backend::draw_frame(terminal, |frame| {
         app.draw(frame);
         app.view.cursor_position.take()
@@ -221,6 +252,7 @@ impl TerminalGuard {
 
     /// Follow `enable_mouse_capture` live; while suspended, only `resume` applies it.
     pub fn set_mouse_capture(&mut self, configured: bool) -> std::io::Result<()> {
+        let configured = configured && !self.accessible;
         self.configured = configured;
         let enabled = captures_mouse(configured);
         if enabled == self.mouse {
@@ -278,7 +310,11 @@ impl TerminalGuard {
         if how != Restore::Suspend {
             crate::terminal_probe::drain(how == Restore::ExitAfterReplies);
         }
-        let _ = (!PANIC_RESTORED.load(Ordering::Acquire)).then(ratatui::try_restore);
+        if self.accessible {
+            let _ = crossterm::terminal::disable_raw_mode();
+        } else {
+            let _ = (!PANIC_RESTORED.load(Ordering::Acquire)).then(ratatui::try_restore);
+        }
         let _ = execute!(std::io::stdout(), Show, crossterm::terminal::SetTitle(""));
     }
 
@@ -292,7 +328,9 @@ impl TerminalGuard {
         // Raw mode is on, so teardown is owed even if the rest fails below.
         self.active = true;
         PANIC_RESTORED.store(false, Ordering::Release);
-        execute!(std::io::stdout(), EnterAlternateScreen, Hide)?;
+        if !self.accessible {
+            execute!(std::io::stdout(), EnterAlternateScreen, Hide)?;
+        }
         // tmux's `mouse` option may have changed while suspended.
         crate::tmux::refresh();
         self.mouse = captures_mouse(self.configured);

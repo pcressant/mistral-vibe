@@ -1,6 +1,6 @@
 //! vibe-rs internals as a library so integration tests can drive pure logic.
 
-pub mod accessible;
+pub mod a11y;
 pub mod agent_socket;
 pub mod agents;
 pub mod app;
