@@ -44,8 +44,8 @@ pub fn update(live: &mut Live, app: &App, buffer: &Buffer, caret: Option<Positio
     let mut update = Update::default();
     status(live, app, buffer, &mut update);
     mode(live, app, &mut update);
-    tokens(live, app, &mut update);
     turn(live, app, &mut update);
+    tokens(live, app, &mut update);
     let focus = app.focus();
     let composer = focus == Focus::Composer;
     let regions = app.view.a11y_regions;
@@ -230,8 +230,12 @@ fn mode(live: &mut Live, app: &App, update: &mut Update) {
     live.mode = mode;
 }
 
-/// The context gauge the footer shows: said at start and when its reading changes.
+/// The context gauge the footer shows: said at start and when its reading changes, but during a
+/// turn only once it ends, since every model call of the turn moves it.
 fn tokens(live: &mut Live, app: &App, update: &mut Update) {
+    if live.busy_since.is_some() && !live.tokens.is_empty() {
+        return;
+    }
     let Some(line) = tokens_line(app.session.tokens, app.session.context_unmeasured) else {
         return;
     };
