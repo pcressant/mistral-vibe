@@ -40,6 +40,7 @@ pub const GUTTER: u16 = 2;
 
 /// Draw the transcript with `tail` blank rows after its document; return the screen row where they start.
 pub fn draw(app: &mut App, f: &mut Frame, area: Rect, tail: u16) -> i32 {
+    app.view.a11y_regions.transcript = Some(area);
     crate::mouse::register_region(app, area, crate::mouse::MouseTarget::Transcript);
     let queue_note = waiting::note(app);
     let paused = app.queue.header_shortcuts();

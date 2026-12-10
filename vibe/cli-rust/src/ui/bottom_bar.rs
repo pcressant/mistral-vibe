@@ -32,6 +32,7 @@ pub struct BarLink {
 }
 
 pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
+    app.view.a11y_regions.footer = area;
     let below = Rect::new(
         area.x,
         area.y + 1,

@@ -62,6 +62,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
     }
     let bx = area.x + (area.width - w) / 2;
     let by = area.y + (area.height - h) / 2;
+    app.view.a11y_regions.popup = Some(Rect::new(bx, by, w, h));
     let box_area = Rect::new(bx, by, w, h);
     crate::mouse::register_region(app, area, crate::mouse::MouseTarget::Blocked);
 

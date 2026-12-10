@@ -55,9 +55,9 @@ pub struct Cli {
     #[arg(long = "setup", action = ArgAction::SetTrue, overrides_with = "setup")]
     pub setup: bool,
 
-    /// Accessible mode for screen readers and braille displays: plain linear
-    /// text in the normal terminal buffer, numbered prompts, no full-screen UI
-    /// and no animation. VIBE_ACCESSIBLE=1 turns it on too.
+    /// Accessible mode for screen readers and braille displays: the full UI
+    /// written as linear text in the normal terminal buffer, no animation.
+    /// VIBE_ACCESSIBLE=1 turns it on too.
     #[arg(long = "accessible", visible_alias = "screen-reader", action = ArgAction::SetTrue, overrides_with = "accessible")]
     pub accessible: bool,
 

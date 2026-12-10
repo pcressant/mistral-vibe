@@ -34,7 +34,7 @@ pub(crate) mod hint_line;
 pub mod hooks;
 pub(crate) mod interrupt_keys;
 pub mod jump_to_bottom;
-pub(crate) mod list_cursor;
+pub mod list_cursor;
 pub(crate) mod list_hover;
 pub mod list_scroll;
 pub mod loading;

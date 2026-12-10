@@ -187,10 +187,7 @@ async fn run(
     // A given prompt skips the read: a caller may hold stdin open without EOF (Modal's exec does).
     // Read before the piped prompt: once drained, stdin points back at the terminal.
     let stdin_was_terminal = std::io::IsTerminal::is_terminal(&std::io::stdin());
-    // Accessible mode reads piped stdin line by line, as typed input.
-    let accessible =
-        vibe_rs::accessible::source(cli.accessible).filter(|_| !cli.setup && !cli.is_headless());
-    let stdin_prompt = if cli.prompt_given() || accessible.is_some() {
+    let stdin_prompt = if cli.prompt_given() {
         None
     } else {
         headless_prompt::read_stdin_prompt().await
@@ -219,35 +216,6 @@ async fn run(
         let exit_code = headless::run(options, Some(cwd_text), launch, headless).await;
         observability::sentry::flush();
         return Ok(exit_code);
-    }
-
-    // Accessible mode never takes the terminal over: no raw mode, no alternate screen.
-    if let Some(source) = accessible {
-        if cli.worktree.is_some() {
-            eprintln!("Error: --worktree is not supported in accessible mode yet");
-            std::process::exit(1);
-        }
-        let start_model = cli.start_model().unwrap_or_else(|message| {
-            eprintln!("Error: {message}");
-            std::process::exit(1);
-        });
-        let terminal_key = vibe_rs::terminal_key::current();
-        let options = vibe_rs::accessible::Options {
-            source,
-            agent_config: cli.interactive_agent_config(
-                Some(cwd_text.clone()),
-                None,
-                terminal_key,
-            )?,
-            cwd: cwd_text,
-            launch,
-            start_model,
-            resume: startup_resume,
-            initial_prompt: cli.interactive_initial_prompt(stdin_prompt),
-        };
-        let code = vibe_rs::accessible::run(options).await;
-        observability::sentry::flush();
-        return Ok(code);
     }
 
     // No local config read exists here, so the `crashReportsEnabled` gate is
@@ -338,7 +306,13 @@ async fn run(
     // the terminal is taken over. A non-worktree run settles
     // nothing, so its prompt timing is unchanged. An IDE-launched setup
     // (`vibe-acp --setup`) cannot act on a `vibe` update, so it skips it.
-    if !acp_setup {
+    // Accessible mode: the whole TUI, written as plain text on the normal screen.
+    let accessible = vibe_rs::a11y::source(cli.accessible);
+    if let Some(source) = accessible {
+        vibe_rs::a11y::announce(source);
+    }
+    // The update dialog is a full-screen prompt of its own: accessible mode skips it.
+    if !acp_setup && accessible.is_none() {
         update_flow::maybe_run_startup_update_prompt(
             &startup_config,
             early.as_ref().map(|start| &start.child),
@@ -353,7 +327,8 @@ async fn run(
     // The probe only queries the terminal, so capture can be turned on later with pixel reports.
     vibe_rs::terminal_probe::run();
     // The cached setting decides capture from the first frame; each redraw then follows the live config.
-    let (mut terminal, mut terminal_guard) = terminal::init(startup_config.enable_mouse_capture)?;
+    let (mut terminal, mut terminal_guard) =
+        terminal::init(startup_config.enable_mouse_capture, accessible.is_some())?;
     timings.record("terminal_ready");
 
     // `@` completions follow the move into the worktree: the gate's settle
@@ -370,6 +345,9 @@ async fn run(
         .or_else(|| cwd.clone());
     let cached_tokens = (0, startup_config.context_window);
     let mut app = App::default();
+    if accessible.is_some() {
+        app.a11y.enable();
+    }
     vibe_rs::rail::load_use(&mut app);
     // The index starts only from a warm cache that enables it; a cold start
     // defers to the Ready event's authoritative config. The env check is a

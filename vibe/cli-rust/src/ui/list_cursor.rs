@@ -94,6 +94,11 @@ pub(crate) fn marked_row(
     (base, name, dim)
 }
 
+/// The cursor bar's background, as accessible mode reads it back from a frame.
+pub fn bar_color() -> Color {
+    theme::block_cursor_bg()
+}
+
 /// Whether a pre-styled row is a cursor row, whose bar then spans the full width.
 pub(crate) fn is_bar(row: &[(String, Style)]) -> bool {
     !row.is_empty()

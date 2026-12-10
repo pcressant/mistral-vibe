@@ -38,6 +38,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
     let bx = area.x + (area.width - w) / 2;
     let by = area.y + (area.height - h) / 2;
     let box_area = Rect::new(bx, by, w, h);
+    app.view.a11y_regions.popup = Some(box_area);
     crate::mouse::register_region(app, area, MouseTarget::Blocked);
 
     f.render_widget(Clear, box_area);

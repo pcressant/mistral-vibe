@@ -10,6 +10,7 @@ use crate::user_hints::Kind;
 /// The loading-area row, mounted on every screen that keeps it: narrator,
 /// spinner, rail, inline notice, feedback bar, and optional completion tip.
 pub(crate) fn draw_loading_area(app: &mut App, f: &mut Frame, area: Rect, screen_height: u16) {
+    app.view.a11y_regions.loading = area;
     let tip_w = tip_width(app, area.width);
     let tip = user_hint::line(app, Kind::Completion, tip_w, screen_height);
     // A squeezed area keeps the loading row: the block only gets the rows beyond it.

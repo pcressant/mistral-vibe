@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Accessible mode for screen readers and braille displays: `vibe --accessible` (or `--screen-reader`, or `VIBE_ACCESSIBLE=1`) runs the interactive CLI as plain, linear text in the normal terminal buffer, with numbered prompts for folder trust, tool approvals and questions, no animation, and a bell at the end of each turn
+- Accessible mode for screen readers and braille displays: `vibe --accessible` (or `--screen-reader`, or `VIBE_ACCESSIBLE=1`) keeps every feature of the interactive CLI but writes it as linear text in the normal terminal buffer: the conversation in order, window rows and the selected row as text, the prompt as one line, no animation, and a bell when Vibe waits for you
 
 ## [3.2.2] - 2026-12-08
 
