@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Accessible mode for screen readers and braille displays: `vibe --accessible` (or `--screen-reader`, or `VIBE_ACCESSIBLE=1`) runs the interactive CLI as plain, linear text in the normal terminal buffer, with numbered prompts for folder trust, tool approvals and questions, no animation, and a bell at the end of each turn
+
 ## [3.2.2] - 2026-12-08
 
 ### Added

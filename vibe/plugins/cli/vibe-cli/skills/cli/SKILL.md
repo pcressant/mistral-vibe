@@ -292,6 +292,7 @@ vibe -c / --continue                # Continue this terminal's last session in c
 vibe --resume [SESSION_ID]          # Resume a specific session
 vibe -v / --version                 # Show version
 vibe --setup                        # Run onboarding/setup
+vibe --accessible / --screen-reader # Accessible mode for screen readers and braille displays (also VIBE_ACCESSIBLE=1)
 vibe logout                         # Sign out of Mistral Vibe and clear stored credentials
 vibe update / vibe --check-upgrade  # Check for a Vibe update now, prompt to install it, and exit
 vibe --max-turns N                  # Max assistant turns (programmatic mode)
@@ -311,6 +312,35 @@ denied unless the run approves calls without a prompt. `--auto-approve` (or
 approve the ones it judges safe. Each denied call is printed on stderr as
 `Tool call denied: <tool> (<reason>)` and listed in the export's `warnings`.
 A text run whose agent finishes without an answer says so on stderr.
+
+## Accessible Mode
+
+`vibe --accessible` (alias `--screen-reader`), or `VIBE_ACCESSIBLE=1` in the
+environment, runs the interactive CLI as a linear, append-only conversation
+for screen readers (Orca, NVDA, VoiceOver) and braille displays. A startup
+line names where the mode came from: `Accessible mode: on (from --accessible)`.
+
+- No full-screen UI, no alternate screen, no raw mode, no animation, spinner or
+  box drawing: every line is appended to the normal terminal buffer, so the
+  scrollback keeps the whole session after exit.
+- Input is the terminal's own line editing. A line ending in `\` continues the
+  message; lines between two `"""` lines form one message. `rlwrap vibe
+  --accessible` adds history. Piped stdin is read line by line.
+- Replies stream line by line after `Vibe:`. Tools print `Tool: ...` when they
+  start and `Tool done: ...` or `Tool failed: ...` when they end. Each turn ends
+  with `Turn finished (N s, K tool calls).` and the terminal bell. A long silent
+  turn prints `Still working (N s).` every 20 seconds.
+- Folder trust, tool approvals and agent questions are numbered text prompts.
+  An approval shows the exact command, the edit as `- ` and `+ ` lines, or the
+  file content. Answer with a number, `y` (allow once) or `n` plus an optional
+  reason (deny). Lines typed before a prompt never answer it.
+- Commands: `/help`, `/model` (numbered list; `/model N` or `/model ALIAS`
+  switches), `/status`, `/stop` (or Ctrl+C) to interrupt a turn, `/quit` or
+  `/exit` (or Ctrl+D) to leave. Other text, including other slash commands, is
+  sent as a message. Lines typed during a turn are queued.
+- `--resume` without an id lists the saved sessions, numbered; a resumed
+  session prints its earlier messages first. `--worktree` and `--setup` are not
+  available in this mode.
 
 ## Built-in Slash Commands
 
