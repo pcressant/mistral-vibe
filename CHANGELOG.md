@@ -99,6 +99,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Temporary `VIBE_CLI_OIDC_ENABLED` rollback environment variable; default Mistral browser sign-in now always uses OIDC
 
+## [Unreleased]
+
+### Added
+
+- Accessible mode for screen readers and braille displays: `vibe --accessible` (or `--screen-reader`, or `VIBE_ACCESSIBLE=1`) runs the interactive CLI as plain, linear text in the normal terminal buffer, with numbered prompts for folder trust, tool approvals and questions, no animation, and a bell at the end of each turn
+
 ## [3.2.7] - 2026-12-18
 
 ### Added
