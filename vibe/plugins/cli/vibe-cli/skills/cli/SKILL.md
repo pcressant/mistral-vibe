@@ -336,6 +336,8 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   Approvals and questions ring the bell. Closing it prints `Back to the prompt.`
 - The status row is printed as `Status: ...` when its words change; during a turn
   at most every 10 seconds, and repeated every 30 seconds.
+- The agent and approval policy are printed as `Mode: ...` at startup and on
+  each change, such as `Shift+Tab`.
 - The startup update prompt is skipped.
 
 ## Built-in Slash Commands
