@@ -65,6 +65,7 @@ pub(super) fn run_command(
         "/raw" => super::raw::command(app, command_args(value)),
         "/paste-image" => paste_image::request(app, true, false),
         "/status" => super::provider_auth::status(app, client),
+        "/usage" => super::simple::usage(app, client),
         "/log" => read_log(app, client),
         "/rename" => rename_session(app, client, value),
         "/loop" => crate::loops::open(app),

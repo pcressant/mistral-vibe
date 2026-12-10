@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Accessible mode for screen readers and braille displays: `vibe --accessible` (or `--screen-reader`, or `VIBE_ACCESSIBLE=1`) keeps every feature of the interactive CLI but writes it as linear text in the normal terminal buffer: the conversation in order, window rows and the selected row as text, the prompt as one line, no animation, and a bell when Vibe waits for you
 - Accessible mode announces the context gauge as `Tokens: 12.3k/200k (6%)` and wraps appended lines at the terminal width on word boundaries, so speech synthesis never cuts a word in half
+- New `/usage` slash command: session tokens and cost, context window fill, and the monthly plan allowance when the active key has a budget
 
 ## [3.2.2] - 2026-12-08
 

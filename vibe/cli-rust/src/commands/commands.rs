@@ -114,6 +114,7 @@ const COMMANDS: &[Command] = &[
     cmd(&["/exit", ":q", ":quit", "exit", "quit"], "Exit the application", true),
     cmd(&["/logout"], "Sign out of Mistral Vibe and clear stored credentials", false).drops_queue(),
     cmd(&["/status"], "Display agent statistics and model and provider details", true),
+    cmd(&["/usage"], "Show token usage: session cost, context window and monthly plan allowance", true),
     cmd(&["/context"], "Show what fills the context window (system prompt, skills, conversation)", true),
     cmd(&["/whoami"], "Display the Mistral signed-in user, workspace, and plan", true),
     cmd(&["/proxy-setup"], "Configure proxy and SSL certificate settings", true).after_jobs(),

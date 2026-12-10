@@ -104,6 +104,69 @@ pub(super) fn status_text(app: &App) -> String {
     )
 }
 
+/// The `/usage` body: this session's cost and tokens, the context window, the monthly plan allowance.
+pub fn usage_text(
+    stats: &crate::server::SessionStats,
+    tokens: (u64, u64),
+    unmeasured: bool,
+    monthly: Option<crate::ui::footer_gauge::Usage>,
+) -> String {
+    let context = crate::a11y::live::tokens_line(tokens, unmeasured)
+        .and_then(|line| line.strip_prefix("Tokens: ").map(str::to_owned))
+        .unwrap_or_else(|| "unknown".to_owned());
+    let allowance = match monthly {
+        Some(usage) if usage.payg => format!(
+            "{}% used; past 100% is billed as pay-as-you-go",
+            usage.percent.round() as u64
+        ),
+        Some(usage) => format!("{}% used", usage.percent.round() as u64),
+        None => "not available for this key or plan".to_owned(),
+    };
+    format!(
+        "## Usage\n\n- **Session**: {} prompt + {} completion = {} tokens, ${:.4}\n- **Context window**: {context}\n- **Monthly allowance**: {allowance}",
+        format_count_markdown(stats.session_prompt_tokens),
+        format_count_markdown(stats.session_completion_tokens),
+        format_count_markdown(stats.total_tokens()),
+        stats.cost(),
+    )
+}
+
+/// `/usage`: the account read the footer gauge uses, cached or fetched like `/whoami`.
+pub(super) fn usage(app: &mut App, client: &Arc<Client>) {
+    let model = crate::usage_gauge::account_model(app).to_owned();
+    let cached = app.whoami.hit(&model).cloned();
+    let stats = app.session.stats.clone();
+    let tokens = app.session.tokens;
+    let unmeasured = app.session.context_unmeasured;
+    let monthly = |reads: Option<&AccountReads>| {
+        reads.and_then(|reads| crate::usage_gauge::usage(&reads.account))
+    };
+    let Some((session_id, tx)) = dispatch(app) else {
+        add_text(
+            app,
+            &usage_text(&stats, tokens, unmeasured, monthly(cached.as_ref())),
+        );
+        return;
+    };
+    if cached.is_none() {
+        app.begin_command_loading(crate::ui::loading::COMMAND_LOADING_STATUS);
+        app.whoami.ask(model);
+    }
+    let client = client.clone();
+    crate::work::spawn(async move {
+        let reads = match cached {
+            Some(reads) => Some(reads),
+            None => post_ready::read_identity_account(&client, &session_id).await,
+        };
+        let _ = tx.try_send(CommandEvent::Result(usage_text(
+            &stats,
+            tokens,
+            unmeasured,
+            monthly(reads.as_ref()),
+        )));
+    });
+}
+
 pub(super) fn read_log(app: &mut App, client: &Arc<Client>) {
     let Some((session_id, tx)) = dispatch(app) else {
         return;

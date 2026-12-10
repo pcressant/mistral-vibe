@@ -856,6 +856,8 @@ mod text_case;
 mod update_uv_oracle;
 #[path = "units/update_version.rs"]
 mod update_version;
+#[path = "units/usage.rs"]
+mod usage;
 #[path = "units/usage_gauge_reads.rs"]
 mod usage_gauge_reads;
 #[path = "units/user_hint_row.rs"]

@@ -382,6 +382,9 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   Enter opens the highlighted one, `c` its first failing CI check, `f` drafts a
   prompt asking the agent to fix what blocks it (shown only when it needs action).
 - `/status` - Display agent statistics
+- `/usage` - Show token usage: this session's tokens and cost, the context
+  window fill, and the monthly plan allowance (when the active key is a Vibe
+  plan with a budget)
 - `/context` - Show what fills the context window: a full-width gauge of the
   window split by category (system prompt, tool definitions including MCP and
   connector tools, skills, conversation), then free space and the
