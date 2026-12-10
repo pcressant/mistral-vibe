@@ -12,6 +12,8 @@ mod common;
 
 #[path = "units/a11y_scrape.rs"]
 mod a11y_scrape;
+#[path = "units/a11y_text.rs"]
+mod a11y_text;
 #[path = "units/agent_socket.rs"]
 mod agent_socket;
 #[path = "units/agent_switching.rs"]

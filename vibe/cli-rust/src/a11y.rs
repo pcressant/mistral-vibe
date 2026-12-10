@@ -6,8 +6,8 @@
 
 mod effect_text;
 mod feed;
-mod live;
-mod out;
+pub mod live;
+pub mod out;
 pub mod scrape;
 
 use ratatui::buffer::Buffer;
@@ -70,6 +70,8 @@ pub fn present(app: &mut App, buffer: &Buffer, caret: Option<Position>) {
     let mut lines = state.feed.collect(&app.view.transcript);
     let update = live::update(&mut state.live, app, buffer, caret);
     lines.extend(update.lines);
-    state.out.write(&lines, update.edit, update.bell);
+    state
+        .out
+        .write(&lines, update.edit, update.bell, buffer.area.width as usize);
     app.a11y = state;
 }
