@@ -7,6 +7,7 @@ use ratatui::layout::{Position, Rect};
 
 use super::out::EditLine;
 use super::scrape::{self, Row};
+use crate::agents;
 use crate::app::{App, Status};
 use crate::clock::UiInstant;
 use crate::focus::Focus;
@@ -25,6 +26,7 @@ pub struct Live {
     rows: Vec<String>,
     selected: Option<String>,
     status: String,
+    mode: String,
     status_at: Option<Instant>,
     busy_since: Option<UiInstant>,
 }
@@ -39,6 +41,7 @@ pub struct Update {
 pub fn update(live: &mut Live, app: &App, buffer: &Buffer, caret: Option<Position>) -> Update {
     let mut update = Update::default();
     status(live, app, buffer, &mut update);
+    mode(live, app, &mut update);
     turn(live, app, &mut update);
     let focus = app.focus();
     let composer = focus == Focus::Composer;
@@ -209,6 +212,19 @@ fn status(live: &mut Live, app: &App, buffer: &Buffer, update: &mut Update) {
     if !text.is_empty() {
         update.lines.push(format!("Status: {text}"));
     }
+}
+
+/// The agent and approval policy the prompt's title shows: said at start and on each change.
+fn mode(live: &mut Live, app: &App, update: &mut Update) {
+    let policy =
+        agents::indicator_policy_name(agents::displayed(app), agents::bypass_tool_permissions(app));
+    let agent = agents::indicator_agent_name(app).map(|agent| format!("{agent}, "));
+    let mode = format!("{}{policy}", agent.unwrap_or_default());
+    if policy.is_empty() || mode == live.mode {
+        return;
+    }
+    update.lines.push(format!("Mode: {mode}"));
+    live.mode = mode;
 }
 
 /// The end of a turn: one line and the bell, since Vibe now waits for the user.
