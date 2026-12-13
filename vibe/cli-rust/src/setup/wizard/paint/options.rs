@@ -234,6 +234,7 @@ pub(super) fn draw_option_cards(
         }
         let selected = index == selected;
         if selected {
+            app.view.a11y_marks.selected = Some(option.title.to_string());
             f.buffer_mut()
                 .set_string(panel_x, card_y + 1, ">", Style::default().fg(theme::ORANGE));
             app.view

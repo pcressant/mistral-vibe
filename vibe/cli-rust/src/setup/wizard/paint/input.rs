@@ -120,6 +120,31 @@ pub(super) fn draw_input_card(
     }
 }
 
+/// The focused card as accessible mode says it: `Title: value`, masked like the card, the cursor on the caret.
+pub(super) fn spoken_field(
+    area: Rect,
+    input: &OnboardingInput,
+    title: &str,
+    placeholder: &str,
+    secure: bool,
+) -> crate::a11y::screen::Field {
+    let label = match placeholder {
+        "" => format!("{title}: "),
+        example => format!("{title} (for example {example}): "),
+    };
+    let cursor = input.cursor.min(input.value.len());
+    let before = input.value[..cursor].chars().count();
+    let value = match secure {
+        true => "\u{2022}".repeat(input.value.chars().count()),
+        false => input.value.clone(),
+    };
+    crate::a11y::screen::Field {
+        row: area.y + 1,
+        column: label.chars().count() + before,
+        text: format!("{label}{value}"),
+    }
+}
+
 /// The block caret over `under` (the glyph it covers, or a blank), shared by
 /// the plain and masked input cards.
 pub(super) fn draw_caret(f: &mut Frame, x: u16, y: u16, under: char) {

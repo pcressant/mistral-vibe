@@ -273,6 +273,10 @@ pub(super) fn render(
                     crate::mouse::MouseTarget::OnboardingInputs,
                 );
                 input::draw_input_card(f, rect, input, *focused, card_title, placeholder, *secure);
+                if *focused {
+                    let field = input::spoken_field(rect, input, card_title, placeholder, *secure);
+                    app.view.a11y_marks.edit = Some(field);
+                }
                 // A click on an unfocused empty card only focuses it.
                 if !*focused && input.value.is_empty() {
                     crate::setup::wizard::mouse::click_target(app, f, rect);

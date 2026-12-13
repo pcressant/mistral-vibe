@@ -67,6 +67,9 @@ pub(crate) async fn run_setup_round(
     boot: wizard::boot::Boot,
 ) -> Result<SetupVerdict> {
     wizard::open(wizard);
+    if app.a11y.is_on() {
+        wizard::settle_welcome_typing(wizard);
+    }
     let close = wizard::flow::run_wizard(terminal, app, wizard, input, shutdown, boot).await?;
     Ok(wizard::actions::onboarding_finished(close))
 }

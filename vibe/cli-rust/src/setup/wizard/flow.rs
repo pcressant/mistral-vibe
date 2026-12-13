@@ -277,6 +277,8 @@ fn draw(
     app: &mut App,
     wizard: &mut OnboardingState,
 ) -> Result<()> {
+    let muted = terminal.backend().is_muted();
+    let mut frame_copy = None;
     terminal.draw(|f| {
         app.chat_input.normalize_positions();
         app.view.mouse_regions.clear();
@@ -291,7 +293,13 @@ fn draw(
             crate::mouse::MouseTarget::OnboardingLinks,
         );
         app.view.wide_cells.refresh(f.buffer_mut());
+        if muted {
+            frame_copy = Some(f.buffer_mut().clone());
+        }
     })?;
+    if let Some(buffer) = frame_copy {
+        crate::a11y::present_screen(app, &buffer);
+    }
     crate::pointer::sync(app);
     crate::terminal_notifier::flush(app);
     Ok(())

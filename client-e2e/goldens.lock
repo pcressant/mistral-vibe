@@ -1439,6 +1439,14 @@ oidc_recovery/turn_401_sign_in_complete c7c5de4e06a8
 
 oidc_recovery/turn_401_typing_dismisses 49ee1d1d61f0
 
+onboarding/onboarding_accessible_api_key 5209eed34d21
+
+onboarding/onboarding_accessible_custom_domain eae8fcbf460b
+
+onboarding/onboarding_accessible_missing_key 2884bb2b20ca
+
+onboarding/onboarding_accessible_oidc d4b23f436d55
+
 onboarding/onboarding_acp_entrypoint 120a8535b4bb
 
 onboarding/onboarding_api_key 50097f174dd7

@@ -9,6 +9,7 @@ mod feed;
 pub mod live;
 pub mod out;
 pub mod scrape;
+pub mod screen;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
@@ -32,6 +33,7 @@ pub struct A11y {
     on: bool,
     feed: feed::Feed,
     live: live::Live,
+    screen: screen::Screen,
     out: out::Out,
 }
 
@@ -74,4 +76,20 @@ pub fn present(app: &mut App, buffer: &Buffer, caret: Option<Position>) {
         .out
         .write(&lines, update.edit, update.bell, buffer.area.width as usize);
     app.a11y = state;
+}
+
+/// Write what a full-screen surface's frame changed, from the marks it left in `app.view.a11y_marks`.
+pub fn present_screen(app: &mut App, buffer: &Buffer) {
+    if !app.a11y.on {
+        return;
+    }
+    let marks = std::mem::take(&mut app.view.a11y_marks);
+    let state = &mut app.a11y;
+    let update = screen::update(&mut state.screen, buffer, marks);
+    state.out.write(
+        &update.lines,
+        update.edit,
+        update.bell,
+        buffer.area.width as usize,
+    );
 }
