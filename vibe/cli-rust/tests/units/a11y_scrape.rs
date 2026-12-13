@@ -45,3 +45,11 @@ fn a_reversed_label_is_a_selection_but_a_caret_is_not() {
     assert_eq!(found[0].selected.as_deref(), Some("/model"));
     assert_eq!(found[1].selected, None);
 }
+
+#[test]
+fn a_linked_cell_reads_as_its_label() {
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 10, 1));
+    buffer.set_string(0, 0, "go x", Style::default());
+    buffer[(3, 0)].set_symbol("\x1b]8;;https://example.com\x07x\x1b]8;;\x07");
+    assert_eq!(rows(&buffer, buffer.area)[0].segments, ["go x"]);
+}

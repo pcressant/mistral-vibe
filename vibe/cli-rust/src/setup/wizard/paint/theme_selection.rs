@@ -95,6 +95,9 @@ pub(super) fn draw(
     .split(area);
     draw_title(f, area, chunks[1].y);
     draw_list(app, wizard, f, chunks[3], selected, &opts);
+    if app.a11y.is_on() {
+        return None;
+    }
     Some(draw_preview(app, wizard, f, chunks[5], preview))
 }
 
@@ -146,7 +149,11 @@ fn draw_list(
         selected,
     ));
     draw_navigation_hints(f, list_x, list_w, selected_y + 1);
-    draw_neighboring_themes(app, wizard, f, list_area, list_x, list_w, selected, opts);
+    app.view.a11y_marks.selected = Some(opts[selected].to_owned());
+    // Accessible mode says the chosen theme alone: its neighbors and the preview are noise in speech.
+    if !app.a11y.is_on() {
+        draw_neighboring_themes(app, wizard, f, list_area, list_x, list_w, selected, opts);
+    }
     // The whole list wheel-navigates and click-selects through one region.
     let list_rect = Rect::new(list_x, list_area.y, list_w, list_area.height);
     mouse::register_region(app, list_rect, MouseTarget::OnboardingThemeList);

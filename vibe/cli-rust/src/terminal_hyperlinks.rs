@@ -84,6 +84,11 @@ pub fn join_runs(cells: &mut [(u16, u16, Cow<'_, Cell>)]) {
 }
 
 /// The destination and label of a cell `mark` wrapped.
+/// The text a cell shows, without the link it may carry.
+pub fn label(symbol: &str) -> &str {
+    split(symbol).map_or(symbol, |(_, label)| label)
+}
+
 fn split(symbol: &str) -> Option<(&str, &str)> {
     symbol
         .strip_prefix(OPEN)?

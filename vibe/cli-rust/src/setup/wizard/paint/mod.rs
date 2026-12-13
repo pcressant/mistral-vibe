@@ -36,6 +36,10 @@ pub fn draw(app: &mut App, wizard: &mut OnboardingState, f: &mut Frame, area: Re
     app.view.bottom_app_selection_chrome.clear();
     app.view.bottom_app_selection_folds = crate::selection::Folds::default();
     let chat_frame = app.view.banner.chat_frame();
+    app.view.a11y_marks = crate::a11y::screen::Marks {
+        page: format!("{:?}", wizard.screen),
+        ..Default::default()
+    };
     // Read the option-screen inputs before the screens take `app` mutably.
     let auth_selected = wizard.auth_method_selected;
     let target_selected = wizard.sign_in_target_selected;

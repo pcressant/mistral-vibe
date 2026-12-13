@@ -279,9 +279,9 @@ pub fn advance_welcome_typing(state: &mut OnboardingState, replaying: bool) {
     }
 }
 
-/// Replay's settle: the full text, done — shared by the open and the
+/// Replay's and accessible mode's settle: the full text, done — shared by the open and the
 /// animation step so the two cannot drift.
-fn settle_welcome_typing(state: &mut OnboardingState) {
+pub fn settle_welcome_typing(state: &mut OnboardingState) {
     state.welcome_char_index = WELCOME_TEXT.len();
     state.welcome_done = true;
 }

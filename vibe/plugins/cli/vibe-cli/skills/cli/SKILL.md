@@ -482,6 +482,10 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   ` | `. Only rows that change are printed again. The selected row is shown as
   `Selected: ...` and follows the arrows; the current value ends in `(current)`.
   Approvals and questions ring the bell. Closing it prints `Back to the prompt.`
+- The setup wizard (first launch without a key, or `--setup`) prints each
+  screen's text once, the chosen theme or option as `Selected: ...`, and the
+  field being typed as one line such as `Paste API key: •••`, masked like the
+  card. The theme preview is not read.
 - The status row is printed as `Status: ...` when its words change; during a turn
   at most every 10 seconds, and repeated every 30 seconds.
 - The agent and approval policy are printed as `Mode: ...` at startup and on

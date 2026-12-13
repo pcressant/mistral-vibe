@@ -4,6 +4,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 
+use crate::terminal_hyperlinks::label;
 use crate::ui::list_cursor;
 
 /// One painted row of a region.
@@ -35,12 +36,13 @@ fn row(buffer: &Buffer, area: Rect, y: u16) -> Option<Row> {
     let (mut raw, mut barred, mut reversed) = (String::new(), String::new(), String::new());
     for x in area.left()..area.right() {
         let cell = &buffer[(x, y)];
-        raw.push_str(cell.symbol());
+        let symbol = label(cell.symbol());
+        raw.push_str(symbol);
         if cell.bg == bar {
-            barred.push_str(cell.symbol());
+            barred.push_str(symbol);
         }
         if cell.modifier.contains(Modifier::REVERSED) {
-            reversed.push_str(cell.symbol());
+            reversed.push_str(symbol);
         }
     }
     let segments: Vec<String> = split(&raw).into_iter().filter(|s| !s.is_empty()).collect();
@@ -88,7 +90,7 @@ pub fn span(buffer: &Buffer, y: u16, from: u16, to: u16) -> String {
         return String::new();
     }
     (from.max(area.left())..to.min(area.right()))
-        .map(|x| buffer[(x, y)].symbol())
+        .map(|x| label(buffer[(x, y)].symbol()))
         .collect()
 }
 

@@ -401,6 +401,8 @@ pub struct View {
     pub bottom_app_selection_folds: crate::selection::Folds,
     /// Where this frame drew the transcript, loading row, footer and popup: accessible mode reads around them.
     pub a11y_regions: crate::a11y::Regions,
+    /// What the onboarding wizard's frame marked for accessible mode: its screen, chosen option and edited field.
+    pub a11y_marks: crate::a11y::screen::Marks,
     /// The bottom app drawn last frame and its box rect, which own the box selection.
     pub bottom_app: Option<(crate::ui::bottom_app::Kind, Rect)>,
     /// The links painted in the bottom bar last frame (the sessions button, the cwd), for click routing.
@@ -511,6 +513,7 @@ impl Default for View {
             bottom_app_selection_halves: None,
             bottom_app_selection_folds: crate::selection::Folds::default(),
             a11y_regions: Default::default(),
+            a11y_marks: Default::default(),
             bottom_app: None,
             bottom_bar_links: Vec::new(),
             selection_chrome: Vec::new(),

@@ -90,7 +90,12 @@ pub fn update(live: &mut Live, app: &App, buffer: &Buffer, caret: Option<Positio
 }
 
 /// Announce the columns that are new since the last frame, row by row; on opening, all of them.
-fn announce_rows(live: &mut Live, rows: &[Row], caret_y: Option<u16>, update: &mut Update) {
+pub(super) fn announce_rows(
+    live: &mut Live,
+    rows: &[Row],
+    caret_y: Option<u16>,
+    update: &mut Update,
+) {
     let keys: Vec<String> = rows
         .iter()
         .flat_map(|row| row.segments.iter().map(|s| without_digits(s)))
