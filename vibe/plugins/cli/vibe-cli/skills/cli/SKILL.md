@@ -482,6 +482,12 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   ` | `. Only rows that change are printed again. The selected row is shown as
   `Selected: ...` and follows the arrows; the current value ends in `(current)`.
   Approvals and questions ring the bell. Closing it prints `Back to the prompt.`
+- A window opened over another one (the `/config` edit window) is read from its
+  top, and its selection is followed instead of the list underneath; closing it
+  says the list's selection again without rereading the list. A text field in
+  it (such as `default_approval_policy`, which takes a typed value) is the edit
+  line, read with its cursor; `Ctrl+U` empties it. In `/config`, `/` starts a
+  search and the search row is read as it changes.
 - The setup wizard (first launch without a key, or `--setup`) prints each
   screen's text once, the chosen theme or option as `Selected: ...`, and the
   field being typed as one line such as `Paste API key: •••`, masked like the

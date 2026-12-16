@@ -26,6 +26,8 @@ pub struct Regions {
     pub footer: Rect,
     /// A centered modal over the session screen (`/config`, release notes).
     pub popup: Option<Rect>,
+    /// The text field a window edits (the `/config` draft): the edit line reads it alone.
+    pub field: Option<Rect>,
 }
 
 #[derive(Default)]

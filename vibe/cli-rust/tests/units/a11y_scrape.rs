@@ -53,3 +53,12 @@ fn a_linked_cell_reads_as_its_label() {
     buffer[(3, 0)].set_symbol("\x1b]8;;https://example.com\x07x\x1b]8;;\x07");
     assert_eq!(rows(&buffer, buffer.area)[0].segments, ["go x"]);
 }
+
+#[test]
+fn one_cell_in_the_selection_color_is_a_caret() {
+    let bar = Style::default().bg(list_cursor::bar_color());
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 20, 1));
+    buffer.set_string(0, 0, "/  Search", Style::default());
+    buffer.set_string(3, 0, "S", bar);
+    assert_eq!(rows(&buffer, buffer.area)[0].selected, None);
+}

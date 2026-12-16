@@ -129,6 +129,12 @@ cd/trust_cancel 537a46e11c52
 
 cd/trust_decline 537a46e11c52
 
+config/accessible_choice_list f017ea2887ed
+
+config/accessible_text_field f017ea2887ed
+
+config/accessible_text_field_save cff89e9cf444
+
 config/config 10e1b681734b
 
 config/config_details_keys f017ea2887ed
@@ -1505,7 +1511,7 @@ onboarding/onboarding_accessible_custom_domain eae8fcbf460b
 
 onboarding/onboarding_accessible_missing_key 2884bb2b20ca
 
-onboarding/onboarding_accessible_oidc d4b23f436d55
+onboarding/onboarding_accessible_oidc 22a6e1db0281
 
 onboarding/onboarding_acp_entrypoint 120a8535b4bb
 
