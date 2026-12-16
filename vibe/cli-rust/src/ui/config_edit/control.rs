@@ -1,13 +1,16 @@
 //! The editor's value control: a choice list, a text box, or a locked value.
 
-use ratatui::layout::{Margin, Rect};
+use ratatui::layout::{Margin, Position, Rect};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use ratatui::Frame;
 
 use super::super::{
-    composer_layout::ComposerLayout, list_cursor, scrollbar, tab_cells::cells, text_cell, theme,
+    composer_layout::ComposerLayout,
+    list_cursor, scrollbar,
+    tab_cells::{cells, cells_width},
+    text_cell, theme,
 };
 use crate::app::App;
 use crate::chat_input;
@@ -87,7 +90,11 @@ pub(super) fn draw(app: &mut App, f: &mut Frame, mut area: Rect) {
     if writable && !config_edit::is_multiline(&edit.field) {
         area.width = area.width.min(INPUT_WIDTH);
     }
-    let (frame, total, offset) = input(f, area, edit, writable);
+    let (frame, total, offset, caret_cell) = input(f, area, edit, writable);
+    if app.a11y.is_on() && writable {
+        app.view.cursor_position = caret_cell;
+        app.view.a11y_regions.field = Some(frame.inner(Margin::new(1, 1)));
+    }
     // A writable box places the caret on a click, as the composer does; a locked one only scrolls.
     let target = match writable {
         true => MouseTarget::ConfigInput,
@@ -177,13 +184,13 @@ fn choices(
 }
 
 /// The draft in its box; a locked field's value shows without a caret, in a muted box.
-/// Returns the box, its rows and the scroll, for the scrollbar.
+/// Returns the box, its rows, the scroll and the caret cell.
 fn input(
     f: &mut Frame,
     mut area: Rect,
     edit: &mut ConfigEdit,
     caret: bool,
-) -> (Rect, usize, usize) {
+) -> (Rect, usize, usize, Option<Position>) {
     if !config_edit::is_multiline(&edit.field) && caret {
         area.height = area.height.min(3);
     }
@@ -212,23 +219,31 @@ fn input(
     edit.scroll = offset;
     let selected = chat_input::selection_range(&edit.draft, edit.cursor, edit.anchor);
     let selected = selected.filter(|_| caret);
+    let mut caret_cell = None;
     let rows = layout
         .rows()
         .skip(offset)
         .take(visible)
-        .map(|row| {
+        .enumerate()
+        .map(|(index, row)| {
             let at = layout.caret_in(row).filter(|_| caret);
             let mut spans: Vec<Span> = cells(row.text, row.column)
                 .map(|cell| {
                     let byte = row.start + cell.byte;
                     let on_caret = at
                         .is_some_and(|at| (cell.byte..cell.byte + cell.symbol.len()).contains(&at));
+                    if on_caret {
+                        let x = cell.column.saturating_sub(row.column) as u16;
+                        caret_cell = Some(Position::new(inner.x + x, inner.y + index as u16));
+                    }
                     let in_selection = selected.is_some_and(|(lo, hi)| (lo..hi).contains(&byte));
                     let style = text_cell::style(Style::default(), on_caret, in_selection);
                     Span::styled(cell.shown().to_owned(), style)
                 })
                 .collect();
             if at == Some(row.text.len()) {
+                let x = cells_width(row.text, row.column) as u16;
+                caret_cell = Some(Position::new(inner.x + x, inner.y + index as u16));
                 spans.push(Span::styled(
                     " ",
                     text_cell::style(Style::default(), true, false),
@@ -239,7 +254,7 @@ fn input(
         .collect::<Vec<_>>();
     let text = Paragraph::new(rows).style(Style::default().fg(theme::foreground()));
     f.render_widget(text, inner);
-    (area, layout.rows().count(), offset)
+    (area, layout.rows().count(), offset, caret_cell)
 }
 
 pub fn vertical_cursor(edit: &ConfigEdit, down: bool) -> usize {

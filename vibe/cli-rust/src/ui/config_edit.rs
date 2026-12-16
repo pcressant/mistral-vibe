@@ -36,6 +36,8 @@ pub(super) fn draw(app: &mut App, f: &mut Frame, area: Rect, crumb: Option<&str>
     let Some(edit) = app.config_screen.edit.as_ref() else {
         return;
     };
+    // Accessible mode reads the editor alone, not the settings list around it.
+    app.view.a11y_regions.popup = Some(area);
     let (natural, minimum) = control::heights(edit, area.width);
     let fits = |level: u8| {
         let (before, after, save_rows) = sections::build(app, edit, level, area.width, crumb);

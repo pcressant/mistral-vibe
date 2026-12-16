@@ -11,7 +11,12 @@ use crate::agents;
 use crate::app::{App, Status};
 use crate::clock::UiInstant;
 use crate::focus::Focus;
-use crate::utils::text::format_compact_count;
+
+mod nested;
+mod tokens;
+
+use tokens::tokens;
+pub use tokens::tokens_line;
 
 const MAX_ANNOUNCED: usize = 60;
 /// While a turn runs, a changed status waits this long, and the same one repeats after `PROGRESS_EVERY`.
@@ -23,6 +28,8 @@ const HINTS: [&str; 1] = ["⌕ search"];
 #[derive(Default)]
 pub struct Live {
     focus: Option<Focus>,
+    /// The window read last frame, to tell a window opened over it.
+    window: Option<Rect>,
     /// The window's rows last announced, digits dropped so timers do not repeat them.
     rows: Vec<String>,
     selected: Option<String>,
@@ -68,6 +75,9 @@ pub fn update(live: &mut Live, app: &App, buffer: &Buffer, caret: Option<Positio
         live.focus = Some(focus);
         live.rows.clear();
         live.selected = None;
+        live.window = window;
+    } else {
+        nested::follow(live, window, &rows);
     }
     let caret_row = caret.and_then(|at| rows.iter().find(|row| row.y == at.y));
     if !composer {
@@ -78,7 +88,10 @@ pub fn update(live: &mut Live, app: &App, buffer: &Buffer, caret: Option<Positio
     live.selected = selected.clone();
     update.edit = match (caret, composer) {
         (Some(at), true) => prompt_line(app, buffer, at),
-        (Some(at), false) if caret_row.is_some() => field_line(buffer, window, at),
+        // An emptied field has no painted row, but is still the line being edited.
+        (Some(at), false) if caret_row.is_some() || regions.field.is_some() => {
+            field_line(buffer, regions.field, window, at)
+        }
         _ => None,
     };
     match (&selected, update.edit.is_some()) {
@@ -163,8 +176,16 @@ fn prompt_line(app: &App, buffer: &Buffer, at: Position) -> Option<EditLine> {
     Some((format!("{marker}{text}"), column + marker.chars().count()))
 }
 
-/// A text field inside a window: its row under the caret.
-fn field_line(buffer: &Buffer, window: Option<Rect>, at: Position) -> Option<EditLine> {
+/// A text field inside a window: its row under the caret, within the field's own box when known.
+fn field_line(
+    buffer: &Buffer,
+    field_box: Option<Rect>,
+    window: Option<Rect>,
+    at: Position,
+) -> Option<EditLine> {
+    if let Some(area) = field_box {
+        return field(buffer, at, area.x, area.right());
+    }
     let area = window.unwrap_or(buffer.area);
     field(buffer, at, area.x + 1, area.right().saturating_sub(1))
 }
@@ -233,38 +254,6 @@ fn mode(live: &mut Live, app: &App, update: &mut Update) {
     }
     update.lines.push(format!("Mode: {mode}"));
     live.mode = mode;
-}
-
-/// The context gauge the footer shows: said at start and when its reading changes, but during a
-/// turn only once it ends, since every model call of the turn moves it.
-fn tokens(live: &mut Live, app: &App, update: &mut Update) {
-    if live.busy_since.is_some() && !live.tokens.is_empty() {
-        return;
-    }
-    let Some(line) = tokens_line(app.session.tokens, app.session.context_unmeasured) else {
-        return;
-    };
-    if line == live.tokens {
-        return;
-    }
-    update.lines.push(line.clone());
-    live.tokens = line;
-}
-
-/// `Tokens: 12.3k/200k (6%)`, or `Tokens: –/200k` after a compaction reset; `None` without a window.
-pub fn tokens_line((current, max): (u64, u64), unmeasured: bool) -> Option<String> {
-    if max == 0 {
-        return None;
-    }
-    if unmeasured {
-        return Some(format!("Tokens: –/{}", format_compact_count(max)));
-    }
-    let percent = (current as f64 / max as f64 * 100.0).min(100.0) as u64;
-    Some(format!(
-        "Tokens: {}/{} ({percent}%)",
-        format_compact_count(current),
-        format_compact_count(max)
-    ))
 }
 
 /// The end of a turn: one line and the bell, since Vibe now waits for the user.

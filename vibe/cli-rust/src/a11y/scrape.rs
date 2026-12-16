@@ -49,11 +49,9 @@ fn row(buffer: &Buffer, area: Rect, y: u16) -> Option<Row> {
     if segments.is_empty() {
         return None;
     }
-    // One reversed cell is a text field's caret, not a selection.
-    let reversed = Some(clean(&reversed)).filter(|text| text.chars().count() > 1);
-    let selected = Some(clean(&barred))
-        .filter(|text| !text.is_empty())
-        .or(reversed);
+    // One highlighted cell is a text field's caret, not a selection.
+    let label = |text: String| Some(text).filter(|text| text.chars().count() > 1);
+    let selected = label(clean(&barred)).or(label(clean(&reversed)));
     Some(Row {
         y,
         segments,
