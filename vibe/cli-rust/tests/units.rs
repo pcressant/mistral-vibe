@@ -516,6 +516,8 @@ mod question_app_a11y_caret;
 mod question_app_answers;
 #[path = "units/question_app_context.rs"]
 mod question_app_context;
+#[path = "units/question_app_detached.rs"]
+mod question_app_detached;
 #[path = "units/question_app_free_text.rs"]
 mod question_app_free_text;
 #[path = "units/question_app_hide_other.rs"]

@@ -110,6 +110,7 @@ pub fn show_pending(app: &mut App) {
     state.other_cursor = 0;
     state.other_scroll = 0;
     state.other_unlocked = false;
+    state.other_detached = false;
     state.other_field = None;
     state.tab_areas.clear();
     state.mount_time = Some(crate::clock::now());
@@ -220,6 +221,7 @@ pub fn set_selected_option(app: &mut App, option_idx: usize) {
     app.question_app.list.highlight(option_idx);
     app.question_app.other_cursor = other_text(app, app.question_app.current_question_idx).len();
     app.question_app.other_unlocked = false;
+    app.question_app.other_detached = false;
 }
 
 /// Move by keyboard and reattach the viewport to the selected option.
@@ -241,6 +243,7 @@ fn step(app: &mut App, down: bool) {
     app.question_app.list.step(down, total, true, |_| true);
     app.question_app.other_cursor = other_text(app, app.question_app.current_question_idx).len();
     app.question_app.other_unlocked = false;
+    app.question_app.other_detached = false;
 }
 
 pub fn next_question(app: &mut App) {

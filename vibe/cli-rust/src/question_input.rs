@@ -22,6 +22,46 @@ use crate::{selection, tab_bar};
 pub fn handle_key(app: &mut App, client: &Arc<Client>, key: KeyEvent) {
     let plain = key.modifiers == KeyModifiers::NONE;
     let tabs = has_tabs(app);
+    let a11y = app.a11y.is_on();
+    // Accessible mode: the free-text answer is edited on a dedicated row below
+    // the choices. Leaving the free-text row closes that field.
+    if a11y && app.question_app.other_detached && !is_other_selected(app) {
+        app.question_app.other_detached = false;
+    }
+    if a11y && app.question_app.other_detached {
+        match key.code {
+            // Esc returns to the choices, keeping the typed text.
+            KeyCode::Esc => {
+                app.question_app.other_detached = false;
+                return;
+            }
+            // Enter validates the answer, then returns to the choices.
+            KeyCode::Enter if plain => {
+                submit_other(app, client);
+                app.question_app.other_detached = false;
+                return;
+            }
+            _ => {}
+        }
+        if handle_other_key(app, key) {
+            return;
+        }
+        // A key the field does not take (edge arrows, Tab…) leaves it too.
+        app.question_app.other_detached = false;
+    }
+    if a11y && !app.question_app.other_detached && is_other_selected(app) && !other_locked(app) {
+        // Enter opens the dedicated answer line; printable keys stay inert
+        // while it is closed, so typing never repaints the option row.
+        if key.code == KeyCode::Enter && plain {
+            app.question_app.other_detached = true;
+            return;
+        }
+        if matches!(key.code, KeyCode::Char(_))
+            && (key.modifiers == KeyModifiers::NONE || key.modifiers == KeyModifiers::SHIFT)
+        {
+            return;
+        }
+    }
     let locked = other_locked(app);
     if locked && key.code == KeyCode::Char('e') && plain {
         edit_other(app);
@@ -75,6 +115,10 @@ fn handle_number_key(app: &mut App, client: &Arc<Client>, key: KeyEvent) -> bool
 /// falls through to the composer.
 pub fn handle_paste(app: &mut App, text: String) {
     if !is_other_selected(app) || text.is_empty() {
+        return;
+    }
+    // Accessible mode: paste only into the open detached field.
+    if app.a11y.is_on() && !app.question_app.other_detached {
         return;
     }
     if other_locked(app) {

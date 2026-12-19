@@ -91,6 +91,12 @@ pub(super) fn other_rows(
         true => list_cursor::styles(true),
         false => (theme::text(theme::foreground()), theme::muted_style()),
     };
+    // Accessible mode with the detached field open: keep this row static (a
+    // muted placeholder) so typing on the dedicated row below never repaints
+    // and re-announces the option row.
+    if app.a11y.is_on() && app.question_app.other_detached {
+        return vec![(placeholder_row(prefix, body, muted, false), false, None)];
+    }
     let caret = focused && app.view.cursor_on && !other_locked(app);
     if text.is_empty() {
         return vec![(placeholder_row(prefix, body, muted, caret), false, None)];
@@ -180,4 +186,50 @@ fn push_indicator(row: &mut Row, arrow: &str, muted: Style, content_width: usize
     row.push((" ".repeat(column - used), muted));
     row.push((arrow.into(), muted));
     true
+}
+
+/// The detached answer line (accessible mode only): the live text on its own
+/// rows below the choices, in plain style so the scrape never reads the row as
+/// a selection. A single caret cell marks the caret, which the scrape reads as
+/// a caret, not a selection.
+pub(super) fn detached_rows(app: &App, content_width: usize) -> Vec<(Row, bool, Option<u16>)> {
+    let idx = app.question_app.current_question_idx;
+    let text = other_text(app, idx);
+    let text_width = u16::try_from(content_width).unwrap_or(u16::MAX);
+    let layout = field_layout(app, text_width);
+    let top = app.question_app.other_scroll;
+    let hidden_below = usize::from(layout.height()) > top + OTHER_MAX_ROWS;
+    let body = theme::text(theme::foreground());
+    let muted = theme::muted_style();
+    let caret = app.view.cursor_on && !other_locked(app);
+    let rows: Vec<_> = layout.rows().collect();
+    let gaps = fold::gaps(text, &rows.iter().map(|row| row.text).collect::<Vec<_>>());
+    let visible: Vec<_> = rows
+        .into_iter()
+        .zip(gaps)
+        .skip(top)
+        .take(OTHER_MAX_ROWS)
+        .collect();
+    let last = visible.len().saturating_sub(1);
+    visible
+        .into_iter()
+        .enumerate()
+        .map(|(index, (visual, gap))| {
+            let mut row = Vec::new();
+            push_text(
+                &mut row,
+                visual,
+                caret.then(|| layout.caret_in(visual)).flatten(),
+                body,
+            );
+            let arrow = match index {
+                0 if top > 0 => Some("↑"),
+                _ if index == last && hidden_below => Some("↓"),
+                _ => None,
+            };
+            let arrow =
+                arrow.is_some_and(|arrow| push_indicator(&mut row, arrow, muted, content_width));
+            (row, arrow, gap)
+        })
+        .collect()
 }

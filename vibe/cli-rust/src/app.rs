@@ -865,6 +865,9 @@ pub struct QuestionApp {
     pub other_scroll: usize,
     /// `e` unlocked the submitted free-text answer, until the cursor leaves the row.
     pub other_unlocked: bool,
+    /// Accessible mode only: the free-text answer is edited on its own row below
+    /// the choices, opened with Enter, validated with Enter, left with Esc.
+    pub other_detached: bool,
     /// Per-frame screen geometry of the free-text field, to map a click to the caret.
     pub other_field: Option<crate::question_app::OtherField>,
     /// Per-frame screen area of every visible question tab, for clicks.

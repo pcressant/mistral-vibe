@@ -205,6 +205,11 @@ pub(super) fn help_rows(app: &App, width: u16) -> Vec<Row> {
     if let Some(nav) = crate::rail::nav::hints(app) {
         return super::hint_line::styled_rows(&nav, width);
     }
+    // Accessible mode with the detached field open: the field owns Enter/Esc.
+    if app.a11y.is_on() && app.question_app.other_detached {
+        let list = [(key::ENTER, action::ACCEPT), (key::ESC, action::BACK)];
+        return super::hint_line::styled_rows(&list, width);
+    }
     let typing = other_typing(app);
     let mut list = Vec::new();
     if has_tabs(app) && !typing {
