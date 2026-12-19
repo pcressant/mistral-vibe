@@ -10,6 +10,8 @@ fn isolate_host_clipboard() {
 #[path = "common/mod.rs"]
 mod common;
 
+#[path = "units/a11y_out.rs"]
+mod a11y_out;
 #[path = "units/a11y_scrape.rs"]
 mod a11y_scrape;
 #[path = "units/a11y_screen.rs"]

@@ -16,8 +16,25 @@ pub struct Out {
 impl Out {
     /// Append `lines` wrapped at `width` so the terminal never cuts a word, ring the bell if asked, then show `edit`.
     pub fn write(&mut self, lines: &[String], edit: Option<EditLine>, bell: bool, width: usize) {
-        if lines.is_empty() && !bell && edit == self.shown && self.started {
+        let text = self.render(lines, edit, bell, width);
+        if text.is_empty() {
             return;
+        }
+        let mut out = std::io::stdout().lock();
+        let _ = out.write_all(text.as_bytes());
+        let _ = out.flush();
+    }
+
+    /// Build this frame's terminal sequence and remember the edit line it shows.
+    pub fn render(
+        &mut self,
+        lines: &[String],
+        edit: Option<EditLine>,
+        bell: bool,
+        width: usize,
+    ) -> String {
+        if lines.is_empty() && !bell && edit == self.shown && self.started {
+            return String::new();
         }
         let mut text = String::new();
         if !self.started {
@@ -41,6 +58,11 @@ impl Out {
             text.push('\x07');
         }
         if edit != self.shown {
+            // Always rewrite the full edit line. Screen readers (NVDA on
+            // Windows in particular) only re-read a terminal line when its
+            // content is rewritten; cursor-move-only or append-only updates
+            // leave their model stale (one character on the braille display,
+            // selection not tracked). This mirrors what PSReadLine does.
             text.push_str("\r\x1b[2K");
             if let Some((line, column)) = &edit {
                 text.push_str(line);
@@ -51,9 +73,7 @@ impl Out {
             }
             self.shown = edit;
         }
-        let mut out = std::io::stdout().lock();
-        let _ = out.write_all(text.as_bytes());
-        let _ = out.flush();
+        text
     }
 }
 

@@ -1,7 +1,7 @@
 //! The box `/plugins` and `/skills` share: frame, option list, lines.
 
 use ratatui::layout::Rect;
-use ratatui::style::Style;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::Span;
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
@@ -111,10 +111,18 @@ fn draw_tab(f: &mut Frame, x: u16, y: u16, label: &Label, open: bool) {
     );
 }
 
-/// ` name suffix `: the open tab on the cursor bar, as a highlighted row; another tab's name plain; the suffix (a count, a `✓`) dimmed.
+/// ` name suffix `: the open tab bold in the primary color (not on the cursor
+/// bar: the a11y scrape must not mistake the tab row for the focused option
+/// row, which would shadow the option's selection in the edit line); another
+/// tab's name plain; the suffix (a count, a `✓`) dimmed.
 pub(crate) fn tab_spans(name: &str, suffix: Option<&str>, open: bool) -> Vec<(String, Style)> {
     let (name_style, suffix_style) = match open {
-        true => list_cursor::styles(true),
+        true => (
+            theme::on_bg::plain()
+                .fg(theme::primary())
+                .add_modifier(Modifier::BOLD),
+            theme::on_bg::muted(),
+        ),
         false => (theme::on_bg::text(), theme::on_bg::muted()),
     };
     let mut spans = vec![(format!(" {name}"), name_style)];
