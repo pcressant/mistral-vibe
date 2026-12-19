@@ -83,7 +83,11 @@ pub fn update(live: &mut Live, app: &App, buffer: &Buffer, caret: Option<Positio
     if !composer {
         announce_rows(live, &rows, caret_row.map(|row| row.y), &mut update);
     }
-    let selected = rows.iter().find_map(|row| row.selected.clone());
+    // The row under the caret is the line being edited, not a selection.
+    let selected = rows
+        .iter()
+        .filter(|row| Some(row.y) != caret.map(|at| at.y))
+        .find_map(|row| row.selected.clone());
     let selection_changed = selected != live.selected;
     live.selected = selected.clone();
     update.edit = match (caret, composer) {

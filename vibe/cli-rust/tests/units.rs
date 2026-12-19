@@ -502,6 +502,8 @@ mod provider_key_telemetry;
 mod proxy_setup;
 #[path = "units/question_app.rs"]
 mod question_app;
+#[path = "units/question_app_a11y_caret.rs"]
+mod question_app_a11y_caret;
 #[path = "units/question_app_answers.rs"]
 mod question_app_answers;
 #[path = "units/question_app_context.rs"]
