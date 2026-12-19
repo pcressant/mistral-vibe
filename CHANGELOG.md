@@ -108,6 +108,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accessible mode reads the setup wizard Vibe opens when no key is configured (or with `--setup`): each screen's text once, the chosen theme or option as `Selected: ...`, and the field being typed as one line, the API key masked; before, the screen stayed blank
 - Accessible mode in `/config`: the edit window is read from its top and its selection follows the arrows (before, the list under it kept the selection), a text field such as `default_approval_policy` is read as the edit line with its cursor, and a search field's caret is no longer read as a selection
 
+### Fixed
+
+- Accessible mode reads a question's free-text choice (the last option, where you type your own answer) as its own edit line, the cursor following the typed text; before, the answer was read mixed into `Selected: 3. ...` with the cursor stuck at the start of the line, so the screen reader did not follow the typing
+
 ## [3.2.7] - 2026-12-18
 
 ### Added

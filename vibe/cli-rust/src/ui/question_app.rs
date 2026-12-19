@@ -14,7 +14,8 @@ use super::question_tabs::{self, TabRow};
 use super::theme;
 use crate::app::App;
 use crate::question_app::{
-    answered_option, current_question, other_option_idx, submit_option_idx, OtherField,
+    answered_option, current_question, other_option_idx, other_typing, submit_option_idx,
+    OtherField,
 };
 use crate::selection::fold;
 
@@ -53,12 +54,33 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
         let content = super::bottom_app::content(area);
         let scroll = app.question_app.list.layout(&option_rows, content) as u16;
         app.question_app.other_field = other_field(app, &option_rows, content, scroll, text_width);
+        if app.a11y.is_on() && other_typing(app) {
+            publish_caret(app, content);
+        }
         app.question_app.tab_areas = question_tabs::areas(&tabs, content, scroll);
         app.view.bottom_app_selection_chrome = chrome_gaps(&chrome, content, scroll, visible_rows);
         app.view.bottom_app_selection_folds = visible_folds(&folds, content, scroll, visible_rows);
         draw_box(app, f, area, &rows, scroll, total_rows);
     };
     super::bottom_app::draw(app, f, area, box_height, Kind::Question, draw);
+}
+
+/// Park the terminal cursor on the free-text caret, so accessible mode edits the answer line.
+fn publish_caret(app: &mut App, content: Rect) {
+    let Some(field) = app.question_app.other_field else {
+        return;
+    };
+    let Some(cell) = question_other::caret_cell(app, field, content) else {
+        return;
+    };
+    app.view.cursor_position = Some(cell);
+    // The last column can hold a scroll arrow; the caret reads as the text's end there.
+    app.view.a11y_regions.field = Some(Rect::new(
+        field.x,
+        cell.y,
+        field.text_width.saturating_sub(1),
+        1,
+    ));
 }
 
 /// Where the free-text field's first wrapped row lands on screen, for click-to-caret.

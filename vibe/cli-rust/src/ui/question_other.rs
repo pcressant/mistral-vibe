@@ -1,17 +1,18 @@
 //! The question box's free-text field: the answer wraps under its option prefix
 //! and scrolls inside at most `OTHER_MAX_ROWS` rows.
 
+use ratatui::layout::{Position, Rect};
 use ratatui::style::Style;
 use unicode_width::UnicodeWidthStr;
 
 use super::composer_layout::{self, ComposerLayout};
 use super::question_layout::Row;
 use super::question_rows::{option_prefix, style_marker};
-use super::tab_cells::cells;
+use super::tab_cells::{cells, cells_width};
 use super::{list_cursor, theme};
 use crate::app::App;
 use crate::question_app::{
-    current_question, holds_answer, is_other_selected, other_locked, other_text,
+    current_question, holds_answer, is_other_selected, other_locked, other_text, OtherField,
 };
 use crate::selection::fold;
 
@@ -34,6 +35,21 @@ pub(super) fn prefix_width(app: &App, other_idx: usize) -> usize {
 pub(super) fn text_width(app: &App, other_idx: usize, content_width: usize) -> u16 {
     let width = content_width.saturating_sub(prefix_width(app, other_idx));
     u16::try_from(width).unwrap_or(u16::MAX)
+}
+
+/// The screen cell of the field's caret, for the accessible mode's edit line.
+pub(super) fn caret_cell(app: &App, field: OtherField, content: Rect) -> Option<Position> {
+    let layout = field_layout(app, field.text_width);
+    let index = layout.caret_row();
+    let y = field.y.checked_add(i32::try_from(index).ok()?)?;
+    if !(i32::from(content.y)..i32::from(content.bottom())).contains(&y) {
+        return None;
+    }
+    let row = layout.rows().nth(index)?;
+    let byte = layout.caret_in(row)?;
+    let column = cells_width(&row.text[..byte], row.column);
+    let x = field.x.checked_add(u16::try_from(column).ok()?)?;
+    Some(Position::new(x, u16::try_from(y).ok()?))
 }
 
 /// Keep the field scroll in range, following the caret only while focused.
