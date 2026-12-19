@@ -1,11 +1,11 @@
 //! Accessible mode: the free-text answer is edited on a dedicated row below
-//! the choices — Enter opens it, typing edits it, Enter validates, Esc leaves
-//! it keeping the text. Outside accessible mode, typing stays inline.
+//! the choices — typing opens it directly (no Enter first), Enter validates,
+//! Esc leaves it keeping the text. Outside accessible mode, typing stays inline.
 
 use crossterm::event::KeyCode;
 use vibe_rs::app::App;
 use vibe_rs::question_app::other_option_idx;
-use vibe_rs::question_input::handle_key;
+use vibe_rs::question_input::{handle_key, handle_paste};
 
 use crate::support::{key, press_question as press, question, stub, with_question, with_questions};
 
@@ -38,13 +38,25 @@ fn enter_on_the_other_row_opens_the_detached_field() {
 }
 
 #[test]
-fn printable_keys_stay_inert_while_the_field_is_closed() {
+fn typing_opens_the_field_without_enter_first() {
     let mut app = focused_other(with_question(false));
 
-    press(&mut app, KeyCode::Char('a'));
+    press(&mut app, KeyCode::Char('o'));
+    press(&mut app, KeyCode::Char('u'));
+    press(&mut app, KeyCode::Char('i'));
 
-    assert!(!app.question_app.other_detached);
-    assert_eq!(other(&app), "");
+    assert!(app.question_app.other_detached);
+    assert_eq!(other(&app), "oui");
+}
+
+#[test]
+fn paste_opens_the_field_and_inserts_the_text() {
+    let mut app = focused_other(with_question(false));
+
+    handle_paste(&mut app, "collé".to_string());
+
+    assert!(app.question_app.other_detached);
+    assert_eq!(other(&app), "collé");
 }
 
 #[test]

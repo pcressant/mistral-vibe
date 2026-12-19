@@ -50,8 +50,7 @@ pub fn handle_key(app: &mut App, client: &Arc<Client>, key: KeyEvent) {
         app.question_app.other_detached = false;
     }
     if a11y && !app.question_app.other_detached && is_other_selected(app) && !other_locked(app) {
-        // Enter opens the dedicated answer line; printable keys stay inert
-        // while it is closed, so typing never repaints the option row.
+        // Enter opens the dedicated answer line; a printable key opens it and inserts at once.
         if key.code == KeyCode::Enter && plain {
             app.question_app.other_detached = true;
             return;
@@ -59,6 +58,8 @@ pub fn handle_key(app: &mut App, client: &Arc<Client>, key: KeyEvent) {
         if matches!(key.code, KeyCode::Char(_))
             && (key.modifiers == KeyModifiers::NONE || key.modifiers == KeyModifiers::SHIFT)
         {
+            app.question_app.other_detached = true;
+            handle_other_key(app, key);
             return;
         }
     }
@@ -117,9 +118,9 @@ pub fn handle_paste(app: &mut App, text: String) {
     if !is_other_selected(app) || text.is_empty() {
         return;
     }
-    // Accessible mode: paste only into the open detached field.
+    // Accessible mode: paste opens the detached field like a typed key.
     if app.a11y.is_on() && !app.question_app.other_detached {
-        return;
+        app.question_app.other_detached = true;
     }
     if other_locked(app) {
         edit_other(app);
