@@ -296,6 +296,8 @@ def _environment(
     # A host terminal's OSC 7577 token must never leak into unrelated scenarios.
     environment.pop("OSC7577_TOKEN", None)
     environment.pop("VIBE_INVOCATION_BIN", None)
+    # A host-set accessible mode would turn every scenario's capture into accessible text.
+    environment.pop("VIBE_ACCESSIBLE", None)
     # A host tmux would receive copies through `tmux load-buffer` instead of the PTY.
     environment.pop("TMUX", None)
     environment.pop("TMUX_PANE", None)
