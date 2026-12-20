@@ -1,4 +1,4 @@
-"""Accessible mode reads the question's free-text row as the edit line, the caret following the typing."""
+"""Accessible mode edits the free-text answer on a dedicated line below the choices."""
 
 from __future__ import annotations
 
@@ -12,11 +12,12 @@ from e2e.app_server.scenario import Timeline
 
 env = {"VIBE_ACCESSIBLE": "1", "VIBE_TYPING_GRACE_PERIOD_MS": "0"}
 handshake = {"callback/result": {"accepted": True}}
-# The edit line holds the typed answer alone, never mixed with the option prefix.
-screen_contains = ("SQLite",)
-screen_excludes = ("Selected: 3.", "3. SQLite")
+# The first typed character opens the answer line below the choices; the selected
+# option is announced once as the caret leaves it, then the line holds the answer alone.
+screen_contains = ("Selected: 3.", "SQLite")
+screen_excludes = ("3. SQLite",)
 # The terminal cursor sits right after the typed answer, where Orca follows it.
-screen_cursor = (12, 6)
+screen_cursor = (13, 6)
 
 _DOWN = "\x1b[B"
 
@@ -37,7 +38,7 @@ timeline: Timeline = [
     ask_user_question_added(_QUESTIONS),
     ask_user_question(_QUESTIONS),
     {"release": 5},
-    # Two downs park the cursor on the free-text row, which then takes keys.
+    # Two downs park the cursor on the free-text row; typing opens the answer line.
     _DOWN,
     _DOWN,
     "SQLite",
