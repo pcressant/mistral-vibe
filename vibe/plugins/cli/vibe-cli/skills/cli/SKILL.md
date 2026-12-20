@@ -466,7 +466,8 @@ A text run whose agent finishes without an answer says so on stderr.
 `vibe --accessible` (alias `--screen-reader`), or `VIBE_ACCESSIBLE=1` in the
 environment, presents the full interactive CLI as linear text for screen readers
 (Orca, NVDA, VoiceOver) and braille displays. Every command, picker, page,
-approval and question works as usual, with the same keys; only the output changes.
+approval and question works as usual, with the same keys (one exception
+noted below); only the output changes.
 A startup line names where the mode came from: `Accessible mode: on (from --accessible)`.
 
 - No alternate screen, no mouse capture, no animation or box drawing: lines are
@@ -488,6 +489,10 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   it (such as `default_approval_policy`, which takes a typed value) is the edit
   line, read with its cursor; `Ctrl+U` empties it. In `/config`, `/` starts a
   search and the search row is read as it changes.
+- In a question, the free-text option edits its answer on a dedicated line
+  below the choices: typing a character opens that line and inserts the
+  character (no Enter needed first), Enter in the line validates the answer
+  and returns to the choices, Esc closes the line keeping the typed text.
 - The setup wizard (first launch without a key, or `--setup`) prints each
   screen's text once, the chosen theme or option as `Selected: ...`, and the
   field being typed as one line such as `Paste API key: •••`, masked like the
