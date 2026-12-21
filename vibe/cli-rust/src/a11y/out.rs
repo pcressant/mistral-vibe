@@ -2,6 +2,8 @@
 
 use std::io::Write;
 
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+
 /// The edit line on screen: its text and the cursor's column in it.
 pub type EditLine = (String, usize);
 
@@ -55,48 +57,42 @@ impl Out {
     }
 }
 
-/// Split `line` at `width` columns on word boundaries; a word longer than `width` is cut at `width`.
+/// Split `line` at `width` display columns on word boundaries, keeping its indentation and blank
+/// lines; a word wider than `width` is cut at `width`.
 pub fn wrap(line: &str, width: usize) -> Vec<String> {
     let width = width.max(1);
     let mut out = Vec::new();
     for segment in line.split('\n') {
         let mut current = String::new();
-        for word in segment.split(' ') {
-            let needed = if current.is_empty() {
-                word.chars().count()
-            } else {
-                current.chars().count() + 1 + word.chars().count()
-            };
-            if needed <= width || current.is_empty() {
-                if !current.is_empty() {
-                    current.push(' ');
+        // Each piece is a word and the space after it, so leading spaces stay as indentation.
+        for piece in segment.split_inclusive(' ') {
+            let word = piece.trim_end_matches(' ');
+            if !current.trim().is_empty() && current.width() + word.width() > width {
+                out.push(current.trim_end().to_owned());
+                current.clear();
+                if word.is_empty() {
+                    continue;
                 }
-                current.push_str(word);
-            } else {
-                out.push(std::mem::take(&mut current));
-                current.push_str(word);
             }
+            current.push_str(piece);
         }
-        if !current.is_empty() {
-            out.push(current);
-        }
+        out.push(current.trim_end().to_owned());
     }
-    // A word wider than the terminal is cut at the width, unavoidable.
-    out.into_iter()
-        .flat_map(|line| {
-            let mut parts = Vec::new();
-            let mut rest = line.as_str();
-            while rest.chars().count() > width {
-                let end = rest
-                    .char_indices()
-                    .nth(width)
-                    .map_or(rest.len(), |(i, _)| i);
-                parts.push(rest[..end].to_owned());
-                rest = &rest[end..];
-            }
-            parts.push(rest.to_owned());
-            parts
-        })
-        .filter(|line| !line.is_empty())
-        .collect()
+    out.into_iter().flat_map(|line| cut(&line, width)).collect()
+}
+
+/// A word wider than the terminal is cut at the width, unavoidable.
+fn cut(line: &str, width: usize) -> Vec<String> {
+    let mut parts = vec![String::new()];
+    let mut used = 0;
+    for c in line.chars() {
+        let w = c.width().unwrap_or(0);
+        if used + w > width && used > 0 {
+            parts.push(String::new());
+            used = 0;
+        }
+        parts.last_mut().expect("never empty").push(c);
+        used += w;
+    }
+    parts
 }
