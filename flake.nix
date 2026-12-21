@@ -94,7 +94,7 @@
                 buildInputs =
                   (old.buildInputs or [ ])
                   ++ [ pkgs.openssl ]
-                  ++ lib.optionals pkgs.stdenv.isDarwin [ pkgs.libiconv ];
+                  ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.libiconv ];
                 nativeBuildInputs =
                   (old.nativeBuildInputs or [ ])
                   ++ final.resolveBuildSystem {
@@ -167,6 +167,7 @@
                             ./pyproject.toml
                             ./README.md
                             ./LICENSE
+                            ./NOTICE
                             ./build_backend
                             ./harness
                             ./vibe
@@ -218,7 +219,7 @@
                       pkgs.rustc
                     ];
                     # This package's fixup shrinks the copied vibe-rs RUNPATH again.
-                    postFixup = (old.postFixup or "") + lib.optionalString pkgs.stdenv.isLinux ''
+                    postFixup = (old.postFixup or "") + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
                       find $out -path '*/vibe/_bin/vibe-rs' -exec patchelf --add-rpath ${audioLibPath} {} \;
                     '';
                   }
@@ -357,6 +358,7 @@
                             ./pyproject.toml
                             ./README.md
                             ./LICENSE
+                            ./NOTICE
                             ./build_backend
                             ./vibe/__init__.py
                           ];
@@ -402,7 +404,7 @@
                   pkgs.libclang
                 ];
 
-                env = lib.optionalAttrs pkgs.stdenv.isLinux {
+                env = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
                   # Binaries built in this shell carry the audio libraries in their RUNPATH.
                   RUSTFLAGS = "-C link-arg=-Wl,-rpath,${audioLibPath}";
                 } // {
