@@ -35,7 +35,20 @@ impl Feed {
                 self.done.insert(entry.id.to_owned());
             }
         }
+        self.forget_gone(transcript);
         lines
+    }
+
+    /// Drop what a `/clear`, `/new` or session switch took out of the transcript, so the sets stay
+    /// its size. An empty transcript keeps them: an optimistic `/clear` that fails restores the
+    /// conversation, which must not be read again.
+    fn forget_gone(&mut self, transcript: &Transcript) {
+        if transcript.is_empty() {
+            return;
+        }
+        self.done.retain(|id| transcript.contains(id));
+        self.started.retain(|id| transcript.contains(id));
+        self.streamed.retain(|id, _| transcript.contains(id));
     }
 
     /// Write what `entry` owes; return whether it is finished.
@@ -123,3 +136,6 @@ impl Feed {
         done
     }
 }
+
+#[cfg(test)]
+mod tests;
