@@ -8,6 +8,9 @@ fn require_nextest() {
         eprintln!("`isolated` needs one process per test: run it with `cargo nextest run`");
         std::process::exit(1);
     }
+    // A host-set accessible mode would mute every spawned TUI and keep it on the normal screen.
+    // A constructor runs before main, while the process has a single thread.
+    std::env::remove_var("VIBE_ACCESSIBLE");
 }
 
 /// Libtest name of test `$name` in the calling module, for helper tests the binary re-runs.
