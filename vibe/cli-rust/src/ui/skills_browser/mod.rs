@@ -149,7 +149,14 @@ fn draw_box(app: &mut App, f: &mut Frame, area: Rect, panes: &Panes) {
         Some(_) => Vec::new(),
         None => list::tabs(&app.skills_browser),
     };
-    let areas = browser_box::draw_tabs(f, area, &title, &tabs, app.skills_browser.tab);
+    let areas = browser_box::draw_tabs(
+        f,
+        area,
+        &title,
+        &tabs,
+        app.skills_browser.tab,
+        app.a11y.is_on(),
+    );
     for (_, tab) in &areas {
         crate::mouse::register_region(app, *tab, MouseTarget::Skills);
     }

@@ -78,6 +78,7 @@ pub(crate) fn draw_tabs<T: Copy + PartialEq>(
     title: &str,
     tabs: &[(T, Label)],
     open: T,
+    accessible: bool,
 ) -> Vec<(T, Rect)> {
     let right = area.right().saturating_sub(2);
     let y = area.y + 1;
@@ -92,14 +93,14 @@ pub(crate) fn draw_tabs<T: Copy + PartialEq>(
             continue;
         }
         x += TAB_GAP;
-        draw_tab(f, x, y, label, *tab == open);
+        draw_tab(f, x, y, label, *tab == open, accessible);
         areas.push((*tab, Rect::new(x, y, cells, 1)));
         x += cells;
     }
     areas
 }
 
-fn draw_tab(f: &mut Frame, x: u16, y: u16, label: &Label, open: bool) {
+fn draw_tab(f: &mut Frame, x: u16, y: u16, label: &Label, open: bool, accessible: bool) {
     let count = label.count.map(|number| number.to_string());
     let right = f.area().right();
     super::runs::draw(
@@ -107,23 +108,28 @@ fn draw_tab(f: &mut Frame, x: u16, y: u16, label: &Label, open: bool) {
         x,
         y,
         right,
-        &tab_spans(label.name, count.as_deref(), open),
+        &tab_spans(label.name, count.as_deref(), open, accessible),
     );
 }
 
-/// ` name suffix `: the open tab bold in the primary color (not on the cursor
-/// bar: the a11y scrape must not mistake the tab row for the focused option
-/// row, which would shadow the option's selection in the edit line); another
-/// tab's name plain; the suffix (a count, a `✓`) dimmed.
-pub(crate) fn tab_spans(name: &str, suffix: Option<&str>, open: bool) -> Vec<(String, Style)> {
-    let (name_style, suffix_style) = match open {
-        true => (
+/// ` name suffix `: the open tab on the cursor bar, as a highlighted row; another tab's name plain; the suffix (a count, a `✓`) dimmed.
+/// In accessible mode the open tab is bold in the primary color instead: its scrape reads the cursor bar as
+/// the selection, and a tab on it would shadow the focused option.
+pub(crate) fn tab_spans(
+    name: &str,
+    suffix: Option<&str>,
+    open: bool,
+    accessible: bool,
+) -> Vec<(String, Style)> {
+    let (name_style, suffix_style) = match (open, accessible) {
+        (true, false) => list_cursor::styles(true),
+        (true, true) => (
             theme::on_bg::plain()
                 .fg(theme::primary())
                 .add_modifier(Modifier::BOLD),
             theme::on_bg::muted(),
         ),
-        false => (theme::on_bg::text(), theme::on_bg::muted()),
+        (false, _) => (theme::on_bg::text(), theme::on_bg::muted()),
     };
     let mut spans = vec![(format!(" {name}"), name_style)];
     if let Some(suffix) = suffix {

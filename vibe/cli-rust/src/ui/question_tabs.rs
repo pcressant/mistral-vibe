@@ -30,7 +30,7 @@ pub(super) fn rows(app: &App, width: usize) -> Vec<TabRow> {
     let mut used = 0;
     for (index, name, check) in labels(app, width) {
         let open = index == app.question_app.current_question_idx;
-        let spans = tab_spans(&name, check, open);
+        let spans = tab_spans(&name, check, open, app.a11y.is_on());
         let cells: usize = spans.iter().map(|(text, _)| text.width()).sum();
         match rows.last_mut() {
             Some((row, _)) if used + gap + cells <= width => {

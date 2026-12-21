@@ -51,7 +51,7 @@ fn a_title_row_too_narrow_for_every_tab_keeps_the_open_one() {
     let mut terminal = Terminal::new(TestBackend::new(22, 3)).unwrap();
     let mut areas = Vec::new();
     terminal
-        .draw(|f| areas = draw_tabs(f, f.area(), "Skills", &tabs, 1))
+        .draw(|f| areas = draw_tabs(f, f.area(), "Skills", &tabs, 1, false))
         .unwrap();
     assert_eq!(areas, [(1, Rect::new(10, 1, 8, 1))]);
 }

@@ -193,7 +193,7 @@ conversation/ask_user_question c774d4977819
 
 conversation/ask_user_question_accessible_other c774d4977819
 
-conversation/ask_user_question_answered_marker 6985492c78ec
+conversation/ask_user_question_answered_marker 7a998521cdad
 
 conversation/ask_user_question_answered_other_marker c774d4977819
 
@@ -221,7 +221,7 @@ conversation/ask_user_question_locked_other_switch c774d4977819
 
 conversation/ask_user_question_long_text c774d4977819
 
-conversation/ask_user_question_multi de13ed626faf
+conversation/ask_user_question_multi 2c1409b85990
 
 conversation/ask_user_question_multiline_other 31d2f34c7ec2
 
@@ -251,9 +251,9 @@ conversation/ask_user_question_subagent_stopped c774d4977819
 
 conversation/ask_user_question_subagents 66359b75ecb4
 
-conversation/ask_user_question_tab_drag_select f719441002e5
+conversation/ask_user_question_tab_drag_select cf89ce47e533
 
-conversation/ask_user_question_tab_keys 4cfdd1ec2d48
+conversation/ask_user_question_tab_keys f1353117bfb0
 
 conversation/ask_user_question_tabs_ellipsis c774d4977819
 
@@ -795,9 +795,9 @@ hover/footer_buttons 100ded3f5ef9
 
 hover/hooks_form_field 59b041407561
 
-hover/question 2d0241f6ccd6
+hover/question 5e5c7a4bfd44
 
-hover/skills_tab 296b12cf22b9
+hover/skills_tab aa3acfc6f7df
 
 hover/sticky_prompt a4c9f05544ca
 
@@ -2243,7 +2243,7 @@ skills/shift_scroll_body 513dca4712fd
 
 skills/short_terminal_intro 513dca4712fd
 
-skills/tab_bar 9d0d1bb7b90a
+skills/tab_bar 2fd89d50bcc1
 
 skills/tabs 513dca4712fd
 
