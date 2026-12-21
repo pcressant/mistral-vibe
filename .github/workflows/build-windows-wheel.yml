@@ -5,8 +5,17 @@ name: Build Windows wheel
 # artifact. No PyPI publish. Unlike release.yml, the Sentry DSN secrets are
 # optional (REQUIRE_SENTRY_DSN=false) so the workflow also runs on forks,
 # where the DSN placeholders simply stay None.
+#
+# Each push to feat/accessible-mode builds it: a manual dispatch alone needs
+# the workflow on the fork's default branch, which this branch is not.
 on:
+  push:
+    branches: [feat/accessible-mode]
   workflow_dispatch:
+
+concurrency:
+  group: build-windows-wheel-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-windows-wheel:
