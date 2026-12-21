@@ -6,6 +6,7 @@ use ratatui::style::Modifier;
 
 use crate::terminal_hyperlinks::label;
 use crate::ui::list_cursor;
+use unicode_width::UnicodeWidthStr;
 
 /// One painted row of a region.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,9 +35,8 @@ pub fn rows(buffer: &Buffer, area: Rect) -> Vec<Row> {
 fn row(buffer: &Buffer, area: Rect, y: u16) -> Option<Row> {
     let bar = list_cursor::bar_color();
     let (mut raw, mut barred, mut reversed) = (String::new(), String::new(), String::new());
-    for x in area.left()..area.right() {
+    for (x, symbol) in cells(buffer, y, area.left(), area.right()) {
         let cell = &buffer[(x, y)];
-        let symbol = label(cell.symbol());
         raw.push_str(symbol);
         if cell.bg == bar {
             barred.push_str(symbol);
@@ -83,13 +83,29 @@ fn columns(raw: &str) -> Vec<String> {
 
 /// The raw text of row `y` between columns `from` and `to`, decoration kept in place.
 pub fn span(buffer: &Buffer, y: u16, from: u16, to: u16) -> String {
-    let area = buffer.area;
-    if y >= area.bottom() {
-        return String::new();
-    }
-    (from.max(area.left())..to.min(area.right()))
-        .map(|x| label(buffer[(x, y)].symbol()))
+    cells(buffer, y, from, to)
+        .map(|(_, symbol)| symbol)
         .collect()
+}
+
+/// The visible cells of row `y` between `from` and `to`, with their column and text. The cells a
+/// wide character covers are skipped: they hold a blank that is not on screen.
+fn cells(buffer: &Buffer, y: u16, from: u16, to: u16) -> impl Iterator<Item = (u16, &str)> {
+    let area = buffer.area;
+    let (from, to) = match y < area.bottom() {
+        true => (from.max(area.left()), to.min(area.right())),
+        false => (0, 0),
+    };
+    let mut covered = 0;
+    (from..to).filter_map(move |x| {
+        if covered > 0 {
+            covered -= 1;
+            return None;
+        }
+        let symbol = label(buffer[(x, y)].symbol());
+        covered = symbol.width().saturating_sub(1);
+        Some((x, symbol))
+    })
 }
 
 /// Drop drawing glyphs a screen reader would spell out; wide gaps become ` | `.

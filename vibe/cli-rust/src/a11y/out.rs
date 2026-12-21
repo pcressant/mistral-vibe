@@ -10,6 +10,9 @@ pub type EditLine = (String, usize);
 #[derive(Default)]
 pub struct Out {
     shown: Option<EditLine>,
+    /// Where the shown edit line sits: the terminal rows it wraps onto, and the row the cursor is on.
+    shown_rows: usize,
+    cursor_row: usize,
     started: bool,
 }
 
@@ -44,7 +47,7 @@ impl Out {
         }
         if !lines.is_empty() {
             if self.shown.take().is_some() {
-                text.push_str("\r\x1b[2K");
+                self.clear_edit_line(&mut text);
             }
             for line in lines {
                 for wrapped in wrap(line, width) {
@@ -63,17 +66,49 @@ impl Out {
             // content is rewritten; cursor-move-only or append-only updates
             // leave their model stale (one character on the braille display,
             // selection not tracked). This mirrors what PSReadLine does.
-            text.push_str("\r\x1b[2K");
+            self.clear_edit_line(&mut text);
             if let Some((line, column)) = &edit {
                 text.push_str(line);
-                text.push('\r');
-                if *column > 0 {
-                    text.push_str(&format!("\x1b[{column}C"));
-                }
+                self.place_cursor(&mut text, line, *column, width);
             }
             self.shown = edit;
         }
         text
+    }
+
+    /// Erase the edit line on screen, every terminal row it wrapped onto, and park the cursor at its start.
+    fn clear_edit_line(&mut self, text: &mut String) {
+        text.push('\r');
+        if self.cursor_row > 0 {
+            text.push_str(&format!("\x1b[{}A", self.cursor_row));
+        }
+        // One row clears alone; a wrapped line clears to the end of the screen, where nothing else is.
+        text.push_str(match self.shown_rows > 1 {
+            true => "\x1b[J",
+            false => "\x1b[2K",
+        });
+        (self.shown_rows, self.cursor_row) = (1, 0);
+    }
+
+    /// From the end of the just written `line`, move the cursor onto `column` (a char index), counting
+    /// display cells and the rows the terminal wrapped the line onto at `width`.
+    fn place_cursor(&mut self, text: &mut String, line: &str, column: usize, width: usize) {
+        let width = width.max(1);
+        let rows = line.width().div_ceil(width).max(1);
+        let before: usize = line.chars().take(column).filter_map(|c| c.width()).sum();
+        // A caret past a line that fills its last row exactly stays on that row's last cell.
+        let (row, col) = match before / width {
+            row if row < rows => (row, before % width),
+            _ => (rows - 1, width - 1),
+        };
+        text.push('\r');
+        if rows - 1 > row {
+            text.push_str(&format!("\x1b[{}A", rows - 1 - row));
+        }
+        if col > 0 {
+            text.push_str(&format!("\x1b[{col}C"));
+        }
+        (self.shown_rows, self.cursor_row) = (rows, row);
     }
 }
 

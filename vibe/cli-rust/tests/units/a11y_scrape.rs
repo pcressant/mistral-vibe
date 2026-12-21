@@ -62,3 +62,14 @@ fn one_cell_in_the_selection_color_is_a_caret() {
     buffer.set_string(3, 0, "S", bar);
     assert_eq!(rows(&buffer, buffer.area)[0].selected, None);
 }
+
+#[test]
+fn a_wide_character_is_read_once_without_the_blank_it_covers() {
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 12, 1));
+    buffer.set_string(0, 0, "中文 ok", Style::default());
+    assert_eq!(
+        vibe_rs::a11y::scrape::span(&buffer, 0, 0, 12).trim_end(),
+        "中文 ok"
+    );
+    assert_eq!(rows(&buffer, buffer.area)[0].segments, vec!["中文 ok"]);
+}

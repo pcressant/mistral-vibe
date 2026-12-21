@@ -477,7 +477,8 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   `- ` and `+ ` lines), and the reply streamed by lines after `Vibe:`. Each turn
   ends with `Turn finished (N s).` and the terminal bell.
 - The prompt is one line, rewritten in place with its mode marker (`> `, `/ `,
-  `! `) and the cursor on the caret column.
+  `! `) and the cursor on the caret column. A line wider than the terminal is
+  rewritten on every row it wraps onto.
 - Opening a window (picker, `/config`, Sessions page, approval, question) prints
   its name (`Model picker:`, `Approval:`) and its rows, table columns joined by
   ` | `. Only rows that change are printed again. The selected row is shown as
@@ -490,8 +491,9 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   line, read with its cursor; `Ctrl+U` empties it. In `/config`, `/` starts a
   search and the search row is read as it changes.
 - In a question, the free-text option edits its answer on a dedicated line
-  below the choices: typing a character opens that line and inserts the
-  character (no Enter needed first), Enter in the line validates the answer
+  below the choices: typing a character or pasting opens that line and inserts
+  the text (no Enter needed first; Enter on the option opens it empty), Enter
+  in the line validates the answer
   and returns to the choices, Esc closes the line keeping the typed text.
 - The setup wizard (first launch without a key, or `--setup`) prints each
   screen's text once, the chosen theme or option as `Selected: ...`, and the

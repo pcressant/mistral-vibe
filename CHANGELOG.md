@@ -110,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Accessible mode reads a question's free-text choice (the last option, where you type your own answer) as its own edit line, the cursor following the typed text; before, the answer was read mixed into `Selected: 3. ...` with the cursor stuck at the start of the line, so the screen reader did not follow the typing
+- Accessible mode edits a question's free-text answer (the last option, where you type your own answer) on its own line below the choices: the first typed character, a paste or Enter opens it, Enter submits the answer and Esc returns to the choices keeping the text, and the cursor follows the typing; before, the answer was read mixed into `Selected: 3. ...` with the cursor stuck at the start of the line, so the screen reader did not follow the typing
+- Accessible mode rewrites an edit line wider than the terminal on every row it wraps onto, and places the cursor by display cells, so wide characters (CJK, emoji) no longer shift it or read with a blank after them
 
 ## [3.2.7] - 2026-12-18
 

@@ -66,9 +66,7 @@ pub fn update(live: &mut Live, app: &App, buffer: &Buffer, caret: Option<Positio
             update.bell = true;
         }
         if !composer {
-            update
-                .lines
-                .push(format!("{}:", words(&format!("{focus:?}"))));
+            update.lines.push(format!("{}:", window_name(focus)));
         } else if live.focus.is_some() {
             update.lines.push("Back to the prompt.".to_owned());
         }
@@ -199,7 +197,11 @@ fn field(buffer: &Buffer, at: Position, left: u16, right: u16) -> Option<EditLin
         .chars()
         .map(scrape::speakable)
         .collect();
-    let column = usize::from(at.x.saturating_sub(left)).min(raw.len());
+    // The caret's column counts characters, so a wide one before it counts once.
+    let column = scrape::span(buffer, at.y, left, at.x.max(left))
+        .chars()
+        .count()
+        .min(raw.len());
     let end = raw
         .iter()
         .rposition(|c| !c.is_whitespace())
@@ -277,6 +279,23 @@ fn turn(live: &mut Live, app: &App, update: &mut Update) {
 
 fn without_digits(text: &str) -> String {
     text.chars().filter(|c| !c.is_ascii_digit()).collect()
+}
+
+/// The window a focus names, as speech says it: acronyms spelled, others split into words.
+fn window_name(focus: Focus) -> String {
+    match focus {
+        Focus::Mcp => "MCP servers".to_owned(),
+        Focus::McpOAuth => "MCP sign-in".to_owned(),
+        Focus::OidcRecovery => "Sign-in recovery".to_owned(),
+        Focus::OidcMigration => "Sign-in migration".to_owned(),
+        Focus::UsageApp => "Usage".to_owned(),
+        Focus::ContextApp => "Context".to_owned(),
+        Focus::VoiceApp => "Voice".to_owned(),
+        Focus::BranchApp => "Branch".to_owned(),
+        Focus::SessionsPage => "Sessions".to_owned(),
+        Focus::Config => "Settings".to_owned(),
+        focus => words(&format!("{focus:?}")),
+    }
 }
 
 /// `ModelPicker` as `Model picker`.
