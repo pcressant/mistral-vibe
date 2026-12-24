@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Accessible mode for screen readers and braille displays: `vibe --accessible` (or `--screen-reader`, or `VIBE_ACCESSIBLE=1`) keeps every feature of the interactive CLI but writes it as linear text in the normal terminal buffer: the conversation in order, window rows and the selected row as text, the prompt as one line, no animation, and a bell when Vibe waits for you
+- Accessible mode announces the context gauge as `Tokens: 12.3k/200k (6%)` at startup and after each turn, and wraps appended lines at the terminal width on word boundaries, so speech synthesis never cuts a word in half
+- Accessible mode reads the setup wizard Vibe opens when no key is configured (or with `--setup`): each screen's text once, the chosen theme or option as `Selected: ...`, and the field being typed as one line, the API key masked; before, the screen stayed blank
+- Accessible mode in `/config`: the edit window is read from its top and its selection follows the arrows (before, the list under it kept the selection), a text field such as `default_approval_policy` is read as the edit line with its cursor, and a search field's caret is no longer read as a selection
+
+### Fixed
+
+- Accessible mode edits a question's free-text answer (the last option, where you type your own answer) on its own line below the choices: the first typed character, a paste or Enter opens it, Enter submits the answer and Esc returns to the choices keeping the text, and the cursor follows the typing; before, the answer was read mixed into `Selected: 3. ...` with the cursor stuck at the start of the line, so the screen reader did not follow the typing
+- Accessible mode rewrites an edit line wider than the terminal on every row it wraps onto, and places the cursor by display cells, so wide characters (CJK, emoji) no longer shift it or read with a blank after them
+
 ## [3.2.9] - 2026-12-23
 
 ### Added
@@ -98,20 +112,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Temporary `VIBE_CLI_OIDC_ENABLED` rollback environment variable; default Mistral browser sign-in now always uses OIDC
-
-## [Unreleased]
-
-### Added
-
-- Accessible mode for screen readers and braille displays: `vibe --accessible` (or `--screen-reader`, or `VIBE_ACCESSIBLE=1`) keeps every feature of the interactive CLI but writes it as linear text in the normal terminal buffer: the conversation in order, window rows and the selected row as text, the prompt as one line, no animation, and a bell when Vibe waits for you
-- Accessible mode announces the context gauge as `Tokens: 12.3k/200k (6%)` at startup and after each turn, and wraps appended lines at the terminal width on word boundaries, so speech synthesis never cuts a word in half
-- Accessible mode reads the setup wizard Vibe opens when no key is configured (or with `--setup`): each screen's text once, the chosen theme or option as `Selected: ...`, and the field being typed as one line, the API key masked; before, the screen stayed blank
-- Accessible mode in `/config`: the edit window is read from its top and its selection follows the arrows (before, the list under it kept the selection), a text field such as `default_approval_policy` is read as the edit line with its cursor, and a search field's caret is no longer read as a selection
-
-### Fixed
-
-- Accessible mode edits a question's free-text answer (the last option, where you type your own answer) on its own line below the choices: the first typed character, a paste or Enter opens it, Enter submits the answer and Esc returns to the choices keeping the text, and the cursor follows the typing; before, the answer was read mixed into `Selected: 3. ...` with the cursor stuck at the start of the line, so the screen reader did not follow the typing
-- Accessible mode rewrites an edit line wider than the terminal on every row it wraps onto, and places the cursor by display cells, so wide characters (CJK, emoji) no longer shift it or read with a blank after them
 
 ## [3.2.7] - 2026-12-18
 
