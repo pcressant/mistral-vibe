@@ -185,6 +185,10 @@ context/ctrl_x_over_context 92418a263362
 
 context/rail_chip_over_context bbb58e6033d0
 
+conversation/accessible_quiet_turn c774d4977819
+
+conversation/accessible_retrying c774d4977819
+
 conversation/approval_detail_scrollbar_drag c774d4977819
 
 conversation/approval_hides_interrupt_hint c774d4977819
@@ -1513,7 +1517,7 @@ onboarding/onboarding_accessible_custom_domain eae8fcbf460b
 
 onboarding/onboarding_accessible_missing_key 2884bb2b20ca
 
-onboarding/onboarding_accessible_oidc 22a6e1db0281
+onboarding/onboarding_accessible_oidc c775baf413c2
 
 onboarding/onboarding_acp_entrypoint 120a8535b4bb
 

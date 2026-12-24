@@ -40,6 +40,7 @@ pub(crate) fn draw_loading_area(app: &mut App, f: &mut Frame, area: Rect) {
     ])
     .split(content_area);
 
+    app.view.a11y_regions.spinner = loading_chunks[1];
     narrator::draw(app, f, loading_chunks[0]);
     loading::draw(app, f, loading_chunks[1]);
     rail::draw_in(app, f, loading_chunks[2]);

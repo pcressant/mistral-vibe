@@ -23,6 +23,8 @@ pub const ENV_VAR: &str = "VIBE_ACCESSIBLE";
 pub struct Regions {
     pub transcript: Option<Rect>,
     pub loading: Rect,
+    /// The spinner line inside `loading`: a running turn's label, timer and hints.
+    pub spinner: Rect,
     pub footer: Rect,
     /// A centered modal over the session screen (`/config`, release notes).
     pub popup: Option<Rect>,

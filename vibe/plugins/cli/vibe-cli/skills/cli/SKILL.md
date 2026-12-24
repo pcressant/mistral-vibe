@@ -499,8 +499,10 @@ A startup line names where the mode came from: `Accessible mode: on (from --acce
   screen's text once, the chosen theme or option as `Selected: ...`, and the
   field being typed as one line such as `Paste API key: •••`, masked like the
   card. The theme preview is not read.
-- The status row is printed as `Status: ...` when its words change; during a turn
-  at most every 10 seconds, and repeated every 30 seconds.
+- The status row is printed as `Status: ...` when its words change, during a turn
+  at most every 10 seconds. The spinner line of a running turn (`Generating…`,
+  its timer and key hints) is not printed: the conversation lines tell the
+  progress and `Turn finished` the end. Only `Retrying…` is, after a failure.
 - The agent and approval policy are printed as `Mode: ...` at startup and on
   each change, such as `Shift+Tab`.
 - The context gauge the footer shows is printed as `Tokens: 12.3k/200k (6%)`

@@ -1,6 +1,6 @@
 //! The live part of the frame as text: the open window's rows, its selection, the prompt line, the status.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
@@ -11,6 +11,7 @@ use crate::agents;
 use crate::app::{App, Status};
 use crate::clock::UiInstant;
 use crate::focus::Focus;
+use crate::ui::loading::RETRYING_LOADING_STATUS;
 
 mod nested;
 mod tokens;
@@ -19,9 +20,8 @@ use tokens::tokens;
 pub use tokens::tokens_line;
 
 const MAX_ANNOUNCED: usize = 60;
-/// While a turn runs, a changed status waits this long, and the same one repeats after `PROGRESS_EVERY`.
+/// While a turn runs, a changed status waits this long after the last one.
 const BUSY_STATUS_GAP: Duration = Duration::from_secs(10);
-const PROGRESS_EVERY: Duration = Duration::from_secs(30);
 /// Key hints the loading row shows beside the status.
 const HINTS: [&str; 1] = ["⌕ search"];
 
@@ -36,7 +36,7 @@ pub struct Live {
     status: String,
     mode: String,
     tokens: String,
-    status_at: Option<Instant>,
+    status_at: Option<UiInstant>,
     busy_since: Option<UiInstant>,
 }
 
@@ -216,14 +216,22 @@ fn field(buffer: &Buffer, at: Position, left: u16, right: u16) -> Option<EditLin
     Some((text, column - start))
 }
 
-/// The loading row: say it when its words change, not when its timer ticks.
+/// The loading row: say it when its words change, not when its timer ticks. A running turn's spinner
+/// line is left out, since the conversation already tells its progress; only a retry is said.
 fn status(live: &mut Live, app: &App, buffer: &Buffer, update: &mut Update) {
     // A centered modal paints over the loading row.
     if app.view.a11y_regions.popup.is_some() {
         return;
     }
     let area = app.view.a11y_regions.loading;
-    let text = scrape::rows(buffer, area)
+    let busy = matches!(app.session.status, Status::Generating { .. });
+    let quiet = busy && app.view.loading.label() != RETRYING_LOADING_STATUS;
+    let spinner = app.view.a11y_regions.spinner;
+    let row = match quiet {
+        true => without(buffer, area, spinner),
+        false => scrape::rows(buffer, area),
+    };
+    let text = row
         .into_iter()
         .flat_map(|row| row.segments)
         .filter(|segment| !HINTS.contains(&segment.as_str()))
@@ -231,22 +239,31 @@ fn status(live: &mut Live, app: &App, buffer: &Buffer, update: &mut Update) {
         .join(" | ");
     let text = text.trim();
     let key = without_digits(text);
-    let since = live.status_at.map(|at| crate::clock::real_now() - at);
-    let busy = matches!(app.session.status, Status::Generating { .. });
-    let due = match (busy, since) {
-        (false, _) | (true, None) => key != live.status,
-        (true, Some(since)) => {
-            (key != live.status && since >= BUSY_STATUS_GAP) || since >= PROGRESS_EVERY
-        }
-    };
-    if !due {
+    if key == live.status {
+        return;
+    }
+    // An emptied row says nothing, so it neither waits nor delays the next status.
+    if text.is_empty() {
+        live.status = key;
+        return;
+    }
+    let recent = |at| crate::clock::since(at) < BUSY_STATUS_GAP;
+    if busy && live.status_at.is_some_and(recent) {
         return;
     }
     live.status = key;
-    live.status_at = Some(crate::clock::real_now());
-    if !text.is_empty() {
-        update.lines.push(format!("Status: {text}"));
+    live.status_at = Some(crate::clock::now());
+    update.lines.push(format!("Status: {text}"));
+}
+
+/// The rows of `area` with the cells of `hole` blanked.
+fn without(buffer: &Buffer, area: Rect, hole: Rect) -> Vec<Row> {
+    let area = area.intersection(buffer.area);
+    let mut kept = Buffer::empty(area);
+    for at in area.positions().filter(|at| !hole.contains(*at)) {
+        kept[at] = buffer[at].clone();
     }
+    scrape::rows(&kept, area)
 }
 
 /// The agent and approval policy the prompt's title shows: said at start and on each change.
